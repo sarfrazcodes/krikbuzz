@@ -1,0 +1,12 @@
+[
+  {
+    "cursor": 1808,
+    "target": 1944,
+    "recoveryMs": 204,
+    "redisDown": [1946, 1952],
+    "restartCursor": 1952,
+    "ordered": 148,
+    "slowDisconnected": true,
+    "outboxDrained": true
+  }
+]

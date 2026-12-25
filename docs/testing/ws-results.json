@@ -1,0 +1,23 @@
+[
+  {
+    "clients": 1,
+    "instances": 1,
+    "startExclusive": 1663,
+    "end": 1671,
+    "expected": 8,
+    "actual": 8,
+    "missingByClient": [0],
+    "duplicates": 0,
+    "outOfOrder": 0,
+    "connectionFailures": 0,
+    "meanMs": 61.875,
+    "p50": 54,
+    "p95": 103,
+    "p99": 103,
+    "max": 103,
+    "peakServerMiB": 139.0234375,
+    "cpuMs": 717.0970000000002,
+    "elapsedMs": 2186,
+    "games": 1
+  }
+]

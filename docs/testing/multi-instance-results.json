@@ -1,0 +1,26 @@
+[
+  {
+    "clients": 50,
+    "instances": 2,
+    "startExclusive": 1687,
+    "end": 1787,
+    "expected": 5000,
+    "actual": 5000,
+    "missingByClient": [
+      0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+      0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+    ],
+    "duplicates": 0,
+    "outOfOrder": 0,
+    "connectionFailures": 0,
+    "meanMs": 64.5622,
+    "p50": 62,
+    "p95": 105,
+    "p99": 109,
+    "max": 111,
+    "peakServerMiB": 321.41796875,
+    "cpuMs": 6689.542,
+    "elapsedMs": 14027,
+    "games": 1
+  }
+]
