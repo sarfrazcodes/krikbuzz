@@ -24,7 +24,9 @@
     "test:ws": "pnpm --filter @kb/api build && tsx --env-file=.env packages/database/src/test-runner.ts --bench ws",
     "test:multi-instance": "pnpm --filter @kb/api build && tsx --env-file=.env packages/database/src/test-runner.ts --bench multi-instance",
     "test:load": "pnpm --filter @kb/api build && tsx --env-file=.env packages/database/src/test-runner.ts --bench load",
-    "test:recovery": "pnpm --filter @kb/api build && tsx --env-file=.env packages/database/src/test-runner.ts --bench recovery"
+    "test:recovery": "pnpm --filter @kb/api build && tsx --env-file=.env packages/database/src/test-runner.ts --bench recovery",
+    "doctor": "tsx --env-file=.env apps/api/bench/doctor.ts",
+    "verify": "pnpm run doctor && pnpm lint && pnpm build && pnpm docs:check && pnpm test && pnpm test:workers && pnpm test:ws && pnpm test:recovery && pnpm test:load && pnpm test:e2e"
   },
   "devDependencies": {
     "@apidevtools/swagger-parser": "^12.1.0",

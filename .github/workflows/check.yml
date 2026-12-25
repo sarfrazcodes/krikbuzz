@@ -20,6 +20,7 @@ jobs:
       - run: pnpm docs:check
       - run: pnpm lint && pnpm build && pnpm test
       - run: pnpm test:workers
+      - run: pnpm test:ws
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm test:e2e
       - uses: actions/upload-artifact@v4
