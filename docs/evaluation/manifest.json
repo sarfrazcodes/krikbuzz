@@ -1,0 +1,174 @@
+{
+  "phase": 3,
+  "generatedAt": "2026-12-25",
+  "requirements": [
+    {
+      "requirementId": "M2.engine-and-scheduler",
+      "description": "Deterministic T20 cricket rules, legal-ball integer accounting, continuous scheduler, and endless game rotations",
+      "status": "VERIFIED",
+      "implementationFiles": [
+        "packages/cricket-engine/src/rules.ts",
+        "packages/cricket-engine/src/generator.ts",
+        "apps/api/src/tick.ts",
+        "apps/api/src/scheduler.ts"
+      ],
+      "testFiles": [
+        "packages/cricket-engine/src/rules.test.ts",
+        "packages/cricket-engine/src/batch.test.ts",
+        "packages/database/src/process-check.ts"
+      ],
+      "verificationCommand": "pnpm test && pnpm build && pnpm test:workers",
+      "evidenceFiles": [
+        "docs/testing/cricket-correctness.md",
+        "docs/testing/simulation-benchmark.md",
+        "docs/evaluation/rotation.json"
+      ],
+      "limitations": "Omits run-outs, stumpings, mixed extras, rain adjustments, and super overs; single demo channel."
+    },
+    {
+      "requirementId": "M2.persistence-and-http-reads",
+      "description": "Transactional PostgreSQL persistence, monotonic sequence trigger, repeatable-read snapshots, scorecard, centre, replay, and history endpoints",
+      "status": "VERIFIED",
+      "implementationFiles": [
+        "packages/database/prisma/schema.prisma",
+        "packages/database/prisma/migrations/0001_foundation/migration.sql",
+        "packages/database/prisma/migrations/0002_simulation/migration.sql",
+        "apps/api/src/app.ts",
+        "apps/api/src/reads.ts"
+      ],
+      "testFiles": [
+        "apps/api/src/app.test.ts",
+        "apps/api/src/simulation.test.ts",
+        "packages/database/src/constraints.test.ts"
+      ],
+      "verificationCommand": "pnpm test && pnpm docs:check --live",
+      "evidenceFiles": [
+        "docs/api/openapi.yaml",
+        "docs/api/contracts.md",
+        "docs/evaluation/sample.json"
+      ],
+      "limitations": "Very old since cursors on HTTP /balls return every delivery without streaming pagination; demo sequence is 32-bit int."
+    },
+    {
+      "requirementId": "M3.native-websocket-and-outbox",
+      "description": "Native ws endpoint (/ws?matchId=demo&since=N), strict validation, ping/pong heartbeat, backpressure 1013 close, transactional outbox publisher, and Redis Pub/Sub distribution",
+      "status": "VERIFIED",
+      "implementationFiles": [
+        "apps/api/src/hub.ts",
+        "apps/api/src/outbox.ts",
+        "apps/api/src/server.ts",
+        "packages/shared/src/index.ts"
+      ],
+      "testFiles": [
+        "apps/api/src/hub.test.ts",
+        "apps/api/src/simulation.test.ts",
+        "apps/api/bench/run.ts"
+      ],
+      "verificationCommand": "pnpm test && pnpm test:ws && pnpm test:multi-instance && pnpm test:load",
+      "evidenceFiles": [
+        "docs/api/websocket-events.md",
+        "docs/testing/ws-results.json",
+        "docs/testing/multi-instance-results.json",
+        "docs/testing/load-results.json",
+        "docs/testing/load-test-report.md"
+      ],
+      "limitations": "Benchmarks ran on local loopback (max 119 ms at 50 clients / 1 hub, 111 ms at 50 clients / 2 hubs); deployed AWS latency is not yet measured."
+    },
+    {
+      "requirementId": "M3.ordered-replay-and-recovery",
+      "description": "Race-safe moving-watermark replay-to-live handoff, 20 s disconnect replay, mid-replay disconnect recovery, Redis outage reconciliation, backend restart recovery, and idempotent client state application",
+      "status": "VERIFIED",
+      "implementationFiles": [
+        "apps/api/src/hub.ts",
+        "apps/api/src/outbox.ts",
+        "apps/web/src/stream.ts"
+      ],
+      "testFiles": [
+        "apps/api/bench/run.ts",
+        "apps/api/src/hub.test.ts",
+        "apps/web/src/stream.test.ts",
+        "tests/e2e/live.spec.ts"
+      ],
+      "verificationCommand": "pnpm test:recovery && pnpm test && pnpm test:e2e",
+      "evidenceFiles": [
+        "docs/architecture/websocket-recovery.md",
+        "docs/testing/recovery-results.json",
+        "docs/testing/recovery-tests.md"
+      ],
+      "limitations": "Tested on a single host; physical database loss and cross-region failover are not exercised."
+    },
+    {
+      "requirementId": "P3.frontend-discovery-and-history",
+      "description": "Today's Matches homepage (/), IST date navigation, status filters, featured live demo module, live match centre (/matches/demo), external match details (/matches/external/:id), and stable simulation history (/history, /history/:gameId)",
+      "status": "VERIFIED",
+      "implementationFiles": [
+        "apps/web/src/main.tsx",
+        "apps/web/src/Discovery.tsx",
+        "apps/web/src/Match.tsx",
+        "apps/web/src/Digits.tsx",
+        "apps/web/src/Effects.tsx",
+        "apps/web/src/dates.ts",
+        "apps/web/src/sports.css"
+      ],
+      "testFiles": [
+        "apps/web/src/stream.test.ts",
+        "tests/e2e/live.spec.ts",
+        "tests/e2e/preview.spec.ts"
+      ],
+      "verificationCommand": "pnpm test:e2e",
+      "evidenceFiles": [
+        "docs/design/design-system.md",
+        "docs/design/live/home-320.png",
+        "docs/design/live/home-390.png",
+        "docs/design/live/home-768.png",
+        "docs/design/live/home-1440.png",
+        "docs/design/live/demo-320.png",
+        "docs/design/live/demo-390.png",
+        "docs/design/live/demo-768.png",
+        "docs/design/live/demo-1440.png"
+      ],
+      "limitations": "Visual verification executed in Chromium; cross-browser screen-reader and Firefox/Safari date picker checks pending."
+    },
+    {
+      "requirementId": "P3.external-cricket-provider",
+      "description": "Backend CricketDataProvider proxy for CricAPI v1 with Redis caching, distributed lock, double-checked cache read, Lua daily budget, secret isolation, and stale fallback",
+      "status": "IMPLEMENTED",
+      "implementationFiles": [
+        "apps/api/src/discovery.ts",
+        "apps/api/src/app.ts",
+        "apps/api/src/server.ts"
+      ],
+      "testFiles": ["apps/api/src/discovery.test.ts"],
+      "verificationCommand": "pnpm test",
+      "evidenceFiles": ["docs/architecture/external-data.md"],
+      "limitations": "No live CRICKET_API_KEY configured; verified with mocked responses only. Fetches offset=0 only."
+    },
+    {
+      "requirementId": "P3.aws-deployment-prep",
+      "description": "Same-origin AWS deployment design (S3 + CloudFront OAC + VPC Origin + Nginx + EC2 + RDS + Redis + CloudWatch) and production routing configs",
+      "status": "IMPLEMENTED",
+      "implementationFiles": [
+        "infra/aws/nginx.conf",
+        "infra/aws/spa.js",
+        "apps/web/src/stream.ts"
+      ],
+      "testFiles": ["scripts/check-docs.mjs"],
+      "verificationCommand": "pnpm lint && pnpm docs:check",
+      "evidenceFiles": ["docs/deployment/aws-architecture.md"],
+      "limitations": "Prepared only; no AWS resources have been provisioned or deployed."
+    },
+    {
+      "requirementId": "P3.docker-and-ci",
+      "description": "Local Docker Compose configuration and GitHub Actions verification workflow",
+      "status": "BLOCKED",
+      "implementationFiles": [
+        "docker-compose.yml",
+        ".github/workflows/check.yml"
+      ],
+      "testFiles": ["scripts/check-docs.mjs"],
+      "verificationCommand": "pnpm docs:check",
+      "evidenceFiles": ["docs/testing/test-strategy.md"],
+      "limitations": "Docker daemon unavailable in this host environment; hosted GitHub Actions run pending."
+    }
+  ]
+}

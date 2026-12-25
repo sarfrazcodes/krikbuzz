@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Krikbuzz Live HTTP API
-  version: 2.0.0
+  version: 3.0.0
 paths:
   /api/health:
     get:
@@ -47,6 +47,19 @@ paths:
                   - status
               example:
                 status: ready
+        "503":
+          description: Dependency unavailable
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    const: unavailable
+                required:
+                  - status
+              example:
+                status: unavailable
         "500":
           description: Database or internal error
           content:
@@ -157,6 +170,49 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Scorecard"
+              example:
+                matchId: demo
+                gameId: null
+                innings: null
+                status: SCHEDULED
+                lastSeq: 0
+                score: null
+                result: null
+                periods: []
+        "404":
+          description: Unknown match
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: Unknown match
+        "500":
+          description: Database or internal error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: Internal error
+  /api/matches/{matchId}/centre:
+    get:
+      summary: Read consistent live centre checkpoint with teams and recent deliveries
+      parameters:
+        - name: matchId
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+          example: demo
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Centre"
               example:
                 matchId: demo
                 gameId: null
@@ -306,6 +362,157 @@ paths:
                 $ref: "#/components/schemas/Error"
               example:
                 error: Unknown match
+        "500":
+          description: Database or internal error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: Internal error
+  /api/history:
+    get:
+      summary: Paginated completed simulation games newest first
+      parameters:
+        - name: before
+          in: query
+          description: Exclusive firstSeq upper bound (32-bit signed positive integer)
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 2147483647
+          example: 1000
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HistoryPage"
+              example:
+                games: []
+                next: null
+        "400":
+          description: Invalid history cursor
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: Invalid history cursor
+        "500":
+          description: Database or internal error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: Internal error
+  /api/history/{gameId}:
+    get:
+      summary: Full immutable scorecard of a completed simulation game
+      parameters:
+        - name: gameId
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+          example: cmy2jt6720001fw0h6l6t1ub5
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HistoryDetail"
+              example:
+                id: g1
+                createdAt: 2026-12-25T05:00:00Z
+                result:
+                  winner: AUS
+                  by: runs
+                  margin: 10
+                innings: []
+        "404":
+          description: Unknown completed game
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: Unknown completed game
+        "500":
+          description: Database or internal error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: Internal error
+  /api/discovery/matches:
+    get:
+      summary: Normalized real-world cricket matches from cached provider proxy
+      parameters: []
+      responses:
+        "200":
+          description: Cached, stale, live, or honestly unavailable schedule response
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Discovery"
+              example:
+                matches: []
+                updatedAt: null
+                source: unavailable
+                issue: disabled
+        "500":
+          description: Database or internal error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: Internal error
+  /api/discovery/matches/{id}:
+    get:
+      summary: Normalized real-world match details from cached provider proxy
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^[\\w-]{1,100}$"
+          example: ext-match-1
+      responses:
+        "200":
+          description: Match details or honest fallback envelope
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Discovery"
+              example:
+                matches: []
+                updatedAt: null
+                source: unavailable
+                issue: disabled
+        "400":
+          description: Invalid external id or reserved demo id
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: Invalid external id
+        "404":
+          description: External match not in current directory
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: Not in current directory
         "500":
           description: Database or internal error
           content:
@@ -833,48 +1040,233 @@ components:
         - score
         - result
     Scorecard:
+      allOf:
+        - $ref: "#/components/schemas/Snapshot"
+        - type: object
+          properties:
+            periods:
+              type: array
+              items:
+                $ref: "#/components/schemas/Period"
+          required:
+            - periods
+    Centre:
+      allOf:
+        - $ref: "#/components/schemas/Scorecard"
+        - type: object
+          properties:
+            teams:
+              type: array
+              minItems: 2
+              maxItems: 2
+              items:
+                type: object
+                properties:
+                  id:
+                    type: string
+                  players:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                        name:
+                          type: string
+                        skill:
+                          type: string
+                required:
+                  - id
+                  - players
+            maxLegalBalls:
+              type: integer
+              minimum: 1
+            deliveries:
+              type: integer
+              minimum: 0
+            recent:
+              type: array
+              items:
+                $ref: "#/components/schemas/Ball"
+    HistoryPage:
       type: object
       properties:
-        matchId:
+        games:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+              firstSeq:
+                type: integer
+                minimum: 1
+              createdAt:
+                type: string
+                format: date-time
+              result:
+                $ref: "#/components/schemas/Result"
+              innings:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    teamId:
+                      type: string
+                    runs:
+                      type: integer
+                      minimum: 0
+                    wickets:
+                      type: integer
+                      minimum: 0
+                    legalBalls:
+                      type: integer
+                      minimum: 0
+                  required:
+                    - teamId
+                    - runs
+                    - wickets
+                    - legalBalls
+            required:
+              - id
+              - firstSeq
+              - createdAt
+              - result
+              - innings
+        next:
+          anyOf:
+            - type: integer
+            - type: "null"
+      required:
+        - games
+        - next
+    HistoryDetail:
+      type: object
+      properties:
+        id:
           type: string
-          minLength: 1
-        lastSeq:
-          type: integer
-          minimum: 0
-        gameId:
-          anyOf:
-            - type: string
-              minLength: 1
-            - type: "null"
-        status:
-          enum:
-            - SCHEDULED
-            - LIVE
-            - FINISHED
-        innings:
-          anyOf:
-            - enum:
-                - 1
-                - 2
-            - type: "null"
-        score:
-          anyOf:
-            - $ref: "#/components/schemas/Score"
-            - type: "null"
+        createdAt:
+          type: string
+          format: date-time
         result:
-          anyOf:
-            - $ref: "#/components/schemas/Result"
-            - type: "null"
-        periods:
+          $ref: "#/components/schemas/Result"
+        innings:
           type: array
           items:
             $ref: "#/components/schemas/Period"
       required:
-        - matchId
-        - lastSeq
-        - gameId
-        - status
-        - innings
-        - score
+        - id
+        - createdAt
         - result
-        - periods
+        - innings
+    FixtureScore:
+      type: object
+      properties:
+        inning:
+          type: string
+        r:
+          type: integer
+          minimum: 0
+        w:
+          anyOf:
+            - type: integer
+              minimum: 0
+            - type: "null"
+        o:
+          anyOf:
+            - type: string
+            - type: "null"
+      required:
+        - inning
+        - r
+        - w
+        - o
+    Fixture:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        teams:
+          type: array
+          items:
+            type: object
+            properties:
+              name:
+                type: string
+              code:
+                anyOf:
+                  - type: string
+                  - type: "null"
+            required:
+              - name
+              - code
+        competition:
+          anyOf:
+            - type: string
+            - type: "null"
+        venue:
+          anyOf:
+            - type: string
+            - type: "null"
+        start:
+          type: string
+          format: date-time
+        format:
+          anyOf:
+            - type: string
+            - type: "null"
+        status:
+          type: string
+        phase:
+          enum:
+            - Live
+            - Completed
+            - Upcoming
+            - Unknown
+        scores:
+          type: array
+          items:
+            $ref: "#/components/schemas/FixtureScore"
+      required:
+        - id
+        - name
+        - teams
+        - competition
+        - venue
+        - start
+        - format
+        - status
+        - phase
+        - scores
+    Discovery:
+      type: object
+      properties:
+        matches:
+          type: array
+          items:
+            $ref: "#/components/schemas/Fixture"
+        updatedAt:
+          anyOf:
+            - type: string
+              format: date-time
+            - type: "null"
+        source:
+          enum:
+            - network
+            - cached
+            - stale
+            - unavailable
+        issue:
+          anyOf:
+            - enum:
+                - quota
+                - disabled
+                - unavailable
+            - type: "null"
+      required:
+        - matches
+        - updatedAt
+        - source
+        - issue

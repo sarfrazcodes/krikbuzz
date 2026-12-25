@@ -1,36 +1,52 @@
-# Delivery lifecycle
+# Delivery and outbox event lifecycle
 
 ```mermaid
 sequenceDiagram
   participant S as Scheduler
-  participant D as PostgreSQL
-  participant E as Cricket engine
-  participant P as Future publisher
-  S->>D: BEGIN and lock public Match FOR UPDATE
-  S->>D: Read database clock and nextDeliveryAt
-  alt Deadline is in the future
-    D-->>S: Return remaining delay and release lock
+  participant PG as PostgreSQL
+  participant E as Cricket Engine
+  participant P as Outbox Publisher
+  participant R as Redis Pub/Sub
+  participant H as WebSocket Hub
+  participant C as Browser / WS Client
+
+  S->>PG: BEGIN & lock Match FOR UPDATE
+  S->>PG: Check clock_timestamp() >= nextDeliveryAt
+  alt Deadline in future
+    PG-->>S: Return remaining delay
   else Eligible
-    D-->>S: Cursor and active checkpoint or new squads
-    S->>E: Resolve one input
-    E-->>S: State and delivery event
-    S->>D: Upsert innings and insert Ball at lastSeq plus one
-    Note over D: Trigger advances the channel cursor
-    S->>D: Checkpoint game and insert outbox rows
-    S->>D: Set next deadline from database clock
-    S->>D: COMMIT
-    D-->>S: Success
-    opt Phase 3 only
-      P->>D: Read committed pending records
-      P-->>P: Broadcast and deduplicate
+    PG-->>S: lastSeq + active Game checkpoint
+    S->>E: applyDelivery(state, input)
+    E-->>S: Next state & event
+    S->>PG: Upsert Innings, insert Ball (seq = lastSeq + 1)
+    Note over PG: Trigger advances Match.lastSeq atomically
+    S->>PG: Update Game checkpoint & insert OutboxEvent rows
+    S->>PG: Set nextDeliveryAt from clock_timestamp()
+    S->>PG: COMMIT
+  end
+
+  loop Every 80ms (5ms when full batch of 64)
+    P->>PG: pg_try_advisory_xact_lock(28461, 1)
+    P->>PG: Read unpublished OutboxEvent batch (limit 64)
+    P->>R: PUBLISH batch (1s timeout)
+    alt Publish succeeded
+      P->>PG: SET publishedAt = now(), attempts + 1
+    else Timeout or failure
+      P->>PG: Increment attempts (retry in 500ms)
     end
   end
+
+  R-->>H: Subscriber wakeup (latest seq)
+  H->>PG: Reconcile Match.lastSeq (coalesced)
+  H->>PG: Read OutboxEvent pages (WS_PAGE=48, coalesced)
+  H-->>C: Send ordered frames with replay flag
 ```
 
-[Scheduler](../../apps/api/src/scheduler.ts) awaits one [tick](../../apps/api/src/tick.ts) and then sleeps. Regular, innings and game delays each specify the entire next wait. Default is 2500 ms. An early contender sleeps the remaining database time. The transaction reads the wall clock after obtaining the lock, then schedules from the final update. A slow tick adds latency but cannot create overlapping work within a worker. Downtime generates no backlog of missed ticks.
+## Atomicity and crash semantics
 
-Under READ COMMITTED a waiting writer observes its predecessor's updated match row. The deadline fences sequential attempts in the same interval. PostgreSQL releases the lock at transaction end. No persistent leader or Redis lease is needed. Under sustained contention extra transactions still consume connections.
+- **Uncommitted events never escape**: `Ball`, `Game.state`, `Innings`, `Match.lastSeq`, and `OutboxEvent` rows (`match_start`, `ball`, `innings_end`, `match_end`) commit in one `ReadCommitted` transaction. Any error rolls back all of them together.
+- **No network or LLM calls inside the score transaction**: Outbox publication runs asynchronously in [apps/api/src/outbox.ts](../../apps/api/src/outbox.ts) with an independent advisory lock (`pg_try_advisory_xact_lock(28461, 1)`), never holding the simulation row lock.
+- **Crash after publish, before mark**: If Redis receives a batch but the process dies or times out before `publishedAt` is saved, the next publisher pass re-sends that batch (at-least-once publication). Because the hub reads committed unique outbox keys and the client ignores `seq <= card.lastSeq`, delivery state application is idempotent (effectively-once).
+- **Backlog safety**: `scheduler.ts` samples `outboxBacklog` every 100 commits, `outbox.ts` logs pending counts on publish failures, and `hub.ts` sets `replay: true` on any frame older than `1500 ms` or behind the high-water mark so old backlogs never fire celebration effects.
 
-A failed attempt rolls back the ball, trigger, period, game, outbox and deadline together. Retry after one second from database state, even on an ambiguous commit. SIGTERM or SIGINT interrupts sleep, drains an active tick and disconnects dependencies, with a ten-second forced-exit limit. One delivery may create match_start, ball, innings_end and match_end records in that order. A publisher does not run in Phase 2.
-
-Pino logs per-worker commit, failure, recovery and early-deadline counts, cursor, game, legal count, transaction duration and deadline drift. Pending rows are sampled after the first and every hundred further commits. Early checks include both startup and worker competition. Counters reset with the process. The authoritative committed delivery count is Match.lastSeq.
+See [websocket-recovery.md](websocket-recovery.md) and [ADR 008–010](adr/README.md).

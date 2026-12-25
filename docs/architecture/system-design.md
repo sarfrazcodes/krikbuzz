@@ -1,45 +1,56 @@
 # System design
 
-## Implemented service boundaries
+## Implemented Phase 3 architecture
 
 ```mermaid
 flowchart LR
-  subgraph Browser
-    F[Local preview fixtures] --> R[React match centre]
-    Q[Match selector] --> R
+  subgraph Browser["React SPA (apps/web)"]
+    Home["Discovery Homepage (/)"]
+    Demo["Live Match Centre (/matches/demo)"]
+    Hist["Simulation History (/history)"]
+    Ext["External Match (/matches/external/:id)"]
+    Store["Zustand + TanStack Query (stream.ts)"]
   end
-  subgraph Node
-    H[Express read API]
-    S[Scheduler] --> T[One delivery transaction]
-    T --> E[Pure T20 engine]
-    E --> T
-    W[Reserved ws upgrade]
+  subgraph API["Node.js 24 Backend (apps/api)"]
+    HTTP["Express REST API"]
+    WS["Native ws Hub (/ws)"]
+    Sched["Deadline-fenced Scheduler"]
+    Out["Outbox Publisher & Subscriber"]
+    Cric["CricketDataProvider Proxy"]
   end
-  Q -->|GET matches| H
-  H -->|Read| P[(PostgreSQL)]
-  T -->|Lock and commit| P
-  H -->|Readiness ping| D[(Redis)]
-  W --> X[501]
+  PG[("PostgreSQL (Authoritative)")]
+  R[("Redis (Pub/Sub + Cache)")]
+  CricAPI["CricketData.org / CricAPI"]
+
+  Home --> HTTP
+  Demo --> Store
+  Store -->|"GET /centre"| HTTP
+  Store <-->|"WS /ws?matchId=demo&since=N"| WS
+  Hist --> HTTP
+  Ext --> HTTP
+  HTTP --> PG
+  HTTP --> Cric
+  Cric <--> R
+  Cric -.->|"Optional key"| CricAPI
+  Sched -->|"Single TX: Score + Outbox"| PG
+  Out -->|"Advisory lock batch read"| PG
+  Out -->|"Publish batch"| R
+  R -->|"Wakeup seq"| Out
+  Out -->|"notify / reconcile"| WS
+  WS -->|"Coalesced replay pages"| PG
 ```
 
-One process can run the API and scheduler. Additional processes can contend for the same channel. PostgreSQL serializes a tick and stores both its outcome and the deadline for the next one. Redis downtime affects readiness. It cannot lose a ball or cause another worker to take ownership early. See [engine](simulation-engine.md), [storage](database-design.md), [commit order](event-lifecycle.md) and the [decision records](adr/README.md).
+PostgreSQL is the single source of truth for match state, deliveries, game checkpoints, sequence cursors (`Match.lastSeq`), and staged outbox events (`OutboxEvent`). Redis distributes real-time wakeups via Pub/Sub and caches external cricket data responses and daily request budgets. Redis is replaceable: if Redis is interrupted, connected clients still receive committed deliveries via the hub's `400 ms` PostgreSQL reconciliation loop and immediate reconnect hook.
 
-The frontend reads the directory only. Its score, animation controller and prediction state are local. HTTP consumers can read the new endpoints today. Phase 3 must replace the visible score adapter explicitly.
+The React frontend opens on Today's Matches (`/`) with a featured live module connected to the actual backend simulation, real-world match discovery via the backend proxy (showing an honest unavailable state without `CRICKET_API_KEY`), and recent completed simulation results. Manual fixture controls are strictly isolated under `/preview` in development builds only.
 
-## Future real-time flow
+See:
 
-```mermaid
-flowchart LR
-  PG[(Committed outbox and balls)] -.-> D[Ordered dispatcher]
-  D -.-> P[(Redis Pub/Sub)]
-  P -.-> A[Hub A]
-  P -.-> B[Hub B]
-  PG -.->|Ordered replay| A
-  PG -.->|Ordered replay| B
-  A -.-> C[Connected fans]
-  B -.-> C
-```
-
-Mark each outbox row sent after publication. A crash between publish and marking can duplicate an event, so consumers must deduplicate. Subscribe and buffer before reading a committed cursor. Replay balls in ascending order from the last contiguous sequence through that cursor, discard overlapping buffered rows, then release live rows contiguously. Reconcile with the database after Redis reconnect and periodically to find a lost final message. Keep enrichment events separate from delivery cursors.
-
-At 100,000 fans a 1 KB delivery means roughly 100 MB of fan-out every 2.5 seconds, before transport overhead or chat. Bound per-client queues, drop slow consumers into replay, shard socket ownership and measure network egress, event-loop lag and replay read amplification. The single row lock only serializes the score writer for one match. Publishing to each socket inside that transaction would make delivery latency depend on crowd size.
+- [Simulation engine](simulation-engine.md)
+- [Database design](database-design.md)
+- [Delivery & outbox lifecycle](event-lifecycle.md)
+- [WebSocket replay & recovery](websocket-recovery.md)
+- [External cricket data caching](external-data.md)
+- [Scaling strategy](scaling-strategy.md)
+- [Architecture decision records](adr/README.md)
+- [Proposed AWS architecture](../deployment/aws-architecture.md)

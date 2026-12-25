@@ -1,25 +1,64 @@
-# Two-minute walkthrough
+# Evaluation walkthrough
 
-1. Follow [setup](../../README.md) and run `pnpm dev`. The browser at http://localhost:5173 is labelled Preview. Open the header selector to see the PostgreSQL match directory. Keep the preview controls separate from the live demonstration.
-2. In another terminal run the following read-only check. Close all browser tabs if desired. The API continues without spectators.
+A five-minute verification sequence using the actual running app and isolated test commands.
+
+## 1. Check prerequisites and run the app (no API key needed)
+
+```sh
+pnpm run doctor
+pnpm dev
+```
+
+Open `http://localhost:5173/`. You should see **Today's Matches** with:
+
+- Date switcher (`Yesterday`, `Today`, `Tomorrow` in `Asia/Kolkata` / IST) and status filters (`All`, `Live`, `Upcoming`, `Completed`).
+- The featured **India vs Australia** interactive demo module displaying `Live`, authoritative server score, and **Enter Demo Match**.
+- An honest **Schedule unavailable** notice (when `CRICKET_API_KEY` is empty) while the simulation runs normally.
+- **Recent simulations** linking to immutable `/history/:gameId` scorecards.
+
+## 2. Inspect live WebSocket streaming
+
+Click **Enter Demo Match** (`/matches/demo`) and watch deliveries advance every ~2.5 s from the server scheduler. Switch to **Scorecard** to inspect batting, bowling, extras, and fall of wickets. Refresh the page — it fetches `/api/matches/demo/centre` and resumes via `/ws?matchId=demo&since=<lastSeq>` without losing state.
+
+To observe raw native WebSocket frames directly:
 
 ```sh
 node --input-type=module <<'JS'
-import assert from 'node:assert/strict'
-const read = async suffix => (await fetch('http://localhost:4000/api/matches/demo' + suffix)).json()
-const before = await read('')
-console.log(before)
-await new Promise(resolve => setTimeout(resolve, 5600))
-const after = await read('/scorecard')
-const {balls} = await read('/balls?since=' + before.lastSeq)
-assert(after.lastSeq > before.lastSeq)
-assert(balls.length >= after.lastSeq - before.lastSeq)
-assert(balls.every((b,i) => b.seq === before.lastSeq + i + 1))
-console.table(balls.map(b => ({seq:b.seq, game:b.gameId, delivery:b.delivery, ...b.score})))
-console.log(after.periods.at(-1).overs, await read('/games'))
+import { WebSocket } from "ws";
+const snap = await (await fetch("http://localhost:4000/api/matches/demo")).json();
+const since = Math.max(0, snap.lastSeq - 3);
+const ws = new WebSocket(`ws://127.0.0.1:4000/ws?matchId=demo&since=${since}`);
+ws.on("message", (buf) => {
+  const m = JSON.parse(buf.toString());
+  console.log(m.type, m.seq ?? "-", m.replay ? "replay" : "live", m.score ?? m.result ?? "");
+});
+setTimeout(() => ws.close(), 6000);
 JS
 ```
 
-3. For a fast game-loop proof run `pnpm test`. The two-boundary integration fixture finishes at sequence 9 and starts another game at 10. The full database-backed test also runs a standard game to completion. On the normal channel inspect /games after rotation and request /balls with since two below the newest firstSeq to see both game IDs.
-4. For safe failure evidence run `pnpm build && pnpm test:workers`. The harness uses only its separately named test database and children. Show the timestamps around intentional downtime, then the return to normal pacing. Never terminate the audience-facing service for this demonstration.
-5. Point to [the transaction diagram](../architecture/event-lifecycle.md). A durable outbox is ready for the next phase. There is no WebSocket or AI demo yet.
+Frames `since+1..lastSeq` arrive first with `replay: true`, followed by live deliveries with `replay: false`.
+
+## 3. Check historical stability
+
+Open **History** (`/history`) and click any completed game (`/history/:gameId`). Refresh while the live demo advances — the completed scorecard stays identical.
+
+## 4. Run automated checks (isolated test infrastructure)
+
+```sh
+pnpm docs:check --live
+pnpm test
+pnpm build && pnpm test:workers
+REDIS_SERVER_BIN=/path/to/redis-server pnpm test:ws
+REDIS_SERVER_BIN=/path/to/redis-server pnpm test:multi-instance
+REDIS_SERVER_BIN=/path/to/redis-server pnpm test:recovery
+REDIS_SERVER_BIN=/path/to/redis-server pnpm test:load
+pnpm test:e2e
+```
+
+(Omit `REDIS_SERVER_BIN=...` when Docker is installed.)
+
+See [load-test-report.md](../testing/load-test-report.md) for recorded results and [recovery-tests.md](../testing/recovery-tests.md) for all 10 failure scenarios.
+
+## 5. Development-only preview controls
+
+Visit `http://localhost:5173/preview` during `pnpm dev` to inspect the Phase 1 interactive fixture controls (`Wd`, `Nb`, `4`, `6`, `W`, replay suppression, prediction preview). Production builds exclude `/preview` completely.

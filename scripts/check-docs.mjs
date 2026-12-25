@@ -18,7 +18,8 @@ assert.equal(boundary.balls[0].seq + 1, boundary.balls[1].seq);
 assert.notEqual(boundary.balls[0].gameId, boundary.balls[1].gameId);
 let checked = 0,
   links = 0,
-  diagrams = 0;
+  diagrams = 0,
+  manifestFiles = 0;
 for (const [path, route] of Object.entries(api.paths)) {
   const validators = {};
   for (const [code, r] of Object.entries(route.get.responses)) {
@@ -35,8 +36,6 @@ for (const [path, route] of Object.entries(api.paths)) {
   if (path.endsWith("/games"))
     assert(validators[200]({ games: boundary.games }));
   if (argv.includes("--live")) {
-    const endpoint =
-      "http://localhost:4000" + path.replace("{matchId}", "demo");
     async function check(url, status) {
       const res = await globalThis.fetch(url);
       assert.equal(res.status, status, url);
@@ -44,17 +43,33 @@ for (const [path, route] of Object.entries(api.paths)) {
       assert(valid(await res.json()), url + ajv.errorsText(valid.errors));
       checked++;
     }
+    if (path.endsWith("/discovery/matches/{id}")) {
+      await check("http://localhost:4000/api/discovery/matches/demo", 400);
+      continue;
+    }
+    if (path.endsWith("/history/{gameId}")) {
+      await check("http://localhost:4000/api/history/missing", 404);
+      continue;
+    }
+    const endpoint =
+      "http://localhost:4000" + path.replace("{matchId}", "demo");
     await check(endpoint, 200);
     if (path.includes("{matchId}"))
       await check(endpoint.replace("/demo", "/missing"), 404);
     if (path.endsWith("/balls")) await check(endpoint + "?since=-1", 400);
+    if (path === "/api/history") await check(endpoint + "?before=-1", 400);
   }
 }
 globalThis.window = new JSDOM("<html></html>").window;
 globalThis.document = globalThis.window.document;
 const { default: mermaid } = await import("mermaid");
 mermaid.initialize({ startOnLoad: false });
-for (const path of globSync(["docs/**/*.md", "AGENTS.md", "README.md"])) {
+for (const path of globSync([
+  "docs/**/*.md",
+  "AGENTS.md",
+  "README.md",
+  "EVALUATION.md",
+])) {
   const text = readFileSync(path, "utf8");
   for (const [, link] of text.matchAll(/!?\[[^\]]*\]\(([^)]+)\)/g)) {
     if (link.startsWith("http")) continue;
@@ -67,13 +82,29 @@ for (const path of globSync(["docs/**/*.md", "AGENTS.md", "README.md"])) {
     diagrams++;
   }
 }
-globalThis.console.log({
-  paths: Object.keys(api.paths).length,
-  checked,
-  links,
-  diagrams,
-});
-
+const manifest = JSON.parse(
+  readFileSync("docs/evaluation/manifest.json", "utf8"),
+);
+assert(Array.isArray(manifest.requirements) && manifest.requirements.length);
+for (const entry of manifest.requirements) {
+  for (const field of [
+    "requirementId",
+    "description",
+    "status",
+    "verificationCommand",
+    "limitations",
+  ])
+    assert.equal(typeof entry[field], "string", field);
+  for (const list of ["implementationFiles", "testFiles", "evidenceFiles"]) {
+    assert(Array.isArray(entry[list]), entry.requirementId + "." + list);
+    for (const file of entry[list]) {
+      accessSync(resolve(file));
+      manifestFiles++;
+    }
+  }
+}
+for (const infra of ["infra/aws/nginx.conf", "infra/aws/spa.js"])
+  accessSync(resolve(infra));
 const compose = parse(readFileSync("docker-compose.yml", "utf8"));
 for (const service of ["postgres", "redis"]) {
   const spec = compose.services[service];
@@ -90,3 +121,10 @@ for (const { run } of workflow.jobs.verify.steps) {
     );
   }
 }
+globalThis.console.log({
+  paths: Object.keys(api.paths).length,
+  checked,
+  links,
+  diagrams,
+  manifestFiles,
+});

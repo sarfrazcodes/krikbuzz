@@ -1,14 +1,46 @@
 # Krikbuzz Live
 
-Phase 2 runs an authoritative T20 match on the server with transactional scoring, restart recovery and ordered HTTP replay. The React match centre remains the separate Phase 1 preview. **Use the API to watch the actual game.**
+Phase 3 delivers a live, authoritative T20 cricket match centre powered by PostgreSQL, a transactional outbox publisher, Redis Pub/Sub multi-instance fan-out, gap-free native WebSocket replay, a real-world match discovery homepage (backed by a cached CricAPI proxy), and persistent simulation history.
 
-Express starts a scheduler independently of viewers. One PostgreSQL transaction checks eligibility, applies a pure cricket transition, updates the checkpoint, and records a ball and durable events. Redis is checked for readiness. Phase 3 will publish the outbox and connect the browser.
+Start with [EVALUATION.md](EVALUATION.md) for a concise evaluation navigation index, or follow the quickstart below (no external API keys or paid services required).
 
-![India chasing Australia in the Phase 1 preview](docs/design/screens/1440.png)
+![Today's Matches homepage with featured live simulation](docs/design/live/home-1440.png)
 
-## Start locally
+![Live India vs Australia match centre streaming over WebSocket](docs/design/live/demo-1440.png)
 
-Use Node 24 LTS, pnpm 10.28.2 (pinned in package.json), Docker with Compose v2, and a POSIX shell. Run from the repository root. On a fresh checkout, create a local secret once. If you already have a .env file, keep it.
+## Feature status
+
+| Area                                                                                            | Status                                        |
+| ----------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| Pure T20 cricket engine & continuous server scheduler                                           | Implemented & verified locally                |
+| PostgreSQL persistence, sequence trigger & transactional outbox                                 | Implemented & verified locally                |
+| Native WebSocket (`/ws?matchId=demo&since=N`) & replay handoff                                  | Implemented & verified locally                |
+| Redis Pub/Sub multi-instance fan-out with PG reconciliation                                     | Implemented & verified locally                |
+| Today's Matches homepage (`/`), live centre (`/matches/demo`), history (`/history`)             | Implemented & verified locally                |
+| Cached CricAPI provider proxy & `/matches/external/:id`                                         | Implemented (mock-verified; live key pending) |
+| AWS configs (`infra/aws/nginx.conf`, `infra/aws/spa.js`)                                        | Prepared (not provisioned or deployed)        |
+| Auth, admin control, predictions settlement, chat moderation, AI commentary/Q&A, PWA/push/voice | Planned (Phases 4–8)                          |
+
+Development-only manual fixture controls remain isolated at `/preview` during `pnpm dev`. Production visitors never see fixture editing controls.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  Web["React SPA (apps/web)"] -->|"GET /api/*"| API["Express API (apps/api)"]
+  Web <-->|"WS /ws?matchId=demo&since=N"| Hub["Native ws Hub"]
+  API --> PG[("PostgreSQL (Authoritative)")]
+  Sched["Deadline-fenced Scheduler"] -->|"Single TX: Score + Outbox"| PG
+  Out["Outbox Publisher"] -->|"PUBLISH batch"| Redis[("Redis Pub/Sub + Cache")]
+  Redis -->|"Wakeup seq"| Out
+  Out -->|"reconcile"| Hub
+  Hub -->|"Coalesced replay pages"| PG
+  API -->|"Cached proxy"| Cric["CricketData.org / CricAPI"]
+```
+
+## Quickstart (local, no API keys required)
+
+Use Node 24 LTS, `pnpm` 10.28.2, Docker with Compose v2 (or local PostgreSQL 18 + Redis 7.4), and a POSIX shell.
 
 ```sh
 corepack enable
@@ -18,49 +50,57 @@ pnpm infra:up
 pnpm db:generate
 pnpm db:migrate
 pnpm db:seed
+pnpm run doctor
 pnpm dev
 ```
 
-Open [the match centre](http://localhost:5173/). The API runs on port 4000. Check [liveness](http://localhost:4000/api/health), [readiness](http://localhost:4000/api/ready) and [matches](http://localhost:4000/api/matches). Vite proxies /api to the API. Keep WEB_ORIGIN aligned with the frontend origin.
+Open:
 
-PostgreSQL 18 and Redis 7.4 bind to loopback ports 55432 and 56379. If using existing services, skip infra:up, provision an empty development database and set DATABASE_URL and REDIS_URL accordingly. The Compose database password and the password in DATABASE_URL must agree. Changing .env alone won't change a password already stored in a volume.
+- `http://localhost:5173/` — Today's Matches (discovery homepage)
+- `http://localhost:5173/matches/demo` — Live interactive demo match centre
+- `http://localhost:5173/history` — Completed simulation history
+- `http://localhost:4000/api/health` and `http://localhost:4000/api/ready` — API health & readiness
 
-Stop development with Ctrl+C. Run `pnpm infra:down` to stop Compose services and retain their volumes. For a compiled API smoke test, stop the development API and run `pnpm --filter @kb/api start` after building. Serve apps/web/dist with SPA fallback to index.html and proxy /api to Express.
+Stop `pnpm dev` with `Ctrl+C` and Compose services with `pnpm infra:down`. See [docs/deployment/local-setup.md](docs/deployment/local-setup.md) and [docs/deployment/troubleshooting.md](docs/deployment/troubleshooting.md) for local binary setups and diagnostics.
 
-## Try the preview
+## Environment variables
 
-- Open **Preview** in the development header. Tap a result to add a delivery. Try 1 for a strike change, 4, 6 and W for broadcast effects, or Wd and Nb to see the over retain its legal slots. On smaller screens the controls close after each choice. Replay to 17.0 suppresses celebrations. Reset restores 156/4.
-- Select a bucket under **Predictions**, then play the preview. Four deliveries finish over 17 in ten seconds. The next six yield nine runs. The 6–10 pick earns ten local points. Switching tabs keeps playback running.
-- Open **Scorecard** to switch batting sides. Open **Ask the match** for three locally calculated sample answers. Use the header match selector to read the actual API schedule.
-- The score, history, connectivity indicator and points are scripted locally. Reloading resets them. Both builds are explicitly labelled Preview. Only the development build has the manual controller. The seed creates no deliveries. Sign-in, rankings and chat explain their availability. The independent server simulator starts with the API. WebSocket streaming, external AI, accounts and offline support remain planned.
+| Setting                                                            | Default / purpose                                                                                       |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`                | Local Compose initialization                                                                            |
+| `DATABASE_URL`, `REDIS_URL`                                        | PostgreSQL and Redis connection URLs                                                                    |
+| `PORT`, `WEB_ORIGIN`                                               | Express port (`4000`) and allowed CORS origin (`http://localhost:5173`)                                 |
+| `DELIVERY_MS`, `INNINGS_DELAY_MS`, `GAME_DELAY_MS`                 | Simulation delays (`100`–`3000` ms, default `2500` ms)                                                  |
+| `WS_CLIENTS`, `WS_BUFFER_BYTES`, `WS_HEARTBEAT_MS`, `WS_PAGE`      | WebSocket caps (`1000` clients, `262144` bytes buffer, `15000` ms heartbeat, `48` replay page)          |
+| `CRICKET_PROVIDER`, `CRICKET_API_KEY`                              | Optional backend-only CricAPI integration (`cricapi`); leave key empty to show honest unavailable state |
+| `CRICKET_REFRESH_INTERVAL_SECONDS`, `CRICKET_DAILY_REQUEST_BUDGET` | Cache refresh (`1200` s min; scaled dynamically to protect daily budget `100`)                          |
+| `VITE_API_ORIGIN`                                                  | Optional public API origin; leave empty for same-origin `/api` and automatic `ws`/`wss`                 |
+| `TEST_DATABASE_URL`, `REDIS_SERVER_BIN`                            | Optional isolated test DB (`*_test`) and local `redis-server` binary path when Docker is absent         |
 
-## Observe the server match
-
-The seed creates India and Australia with eleven players each, and the public channel demo. The scheduler creates games, changes innings and starts the next game without a browser or a control endpoint. The sequence continues across games. A normal T20 loop can take about ten minutes.
-
-| Setting                                       | Purpose                                                                                                        |
-| --------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| POSTGRES_USER, POSTGRES_PASSWORD, POSTGRES_DB | Local Compose service initialization                                                                           |
-| DATABASE_URL, REDIS_URL                       | Application connections                                                                                        |
-| PORT, WEB_ORIGIN                              | Express listener and allowed browser origin                                                                    |
-| DELIVERY_MS                                   | Regular delay, default 2500 ms                                                                                 |
-| INNINGS_DELAY_MS, GAME_DELAY_MS               | Full delay after each boundary. If omitted, each inherits DELIVERY_MS. The example sets all three explicitly   |
-| TEST_DATABASE_URL                             | Optional separately provisioned database ending in _test. Otherwise a local krikbuzz_test is created as needed |
-
-All three delay inputs are integers from 100 through 3000 ms. Keep 2500 for the demo. A transaction adds some processing time. Restart the API after changing environment settings.
+## REST and WebSocket examples
 
 ```sh
 curl -fsS http://localhost:4000/api/matches/demo
 curl -fsS http://localhost:4000/api/matches/demo/scorecard
-curl -fsS http://localhost:4000/api/matches/demo/games
+curl -fsS http://localhost:4000/api/matches/demo/centre
 curl -fsS 'http://localhost:4000/api/matches/demo/balls?since=100'
+curl -fsS http://localhost:4000/api/history
+curl -fsS http://localhost:4000/api/discovery/matches
 ```
 
-The last command returns an empty array until delivery 101. Use the [walkthrough](docs/evaluation/judge-walkthrough.md) to compare two snapshots automatically. See [a real scorecard and delivery](docs/evaluation/sample.json).
+```sh
+node --input-type=module <<'JS'
+import { WebSocket } from "ws";
+const ws = new WebSocket("ws://127.0.0.1:4000/ws?matchId=demo&since=100");
+ws.on("message", (buf) => console.log(buf.toString()));
+setTimeout(() => ws.close(), 6000);
+JS
+```
 
-## Verify
+## Verification commands
 
 ```sh
+pnpm run doctor
 pnpm lint
 pnpm typecheck
 pnpm build
@@ -69,30 +109,36 @@ pnpm test:workers
 pnpm docs:check
 pnpm exec playwright install chromium
 pnpm test:e2e
+# With Docker or REDIS_SERVER_BIN=/path/to/redis-server:
+pnpm test:ws
+pnpm test:multi-instance
+pnpm test:recovery
+pnpm test:load
+pnpm verify
 ```
 
-The development database must be migrated and seeded. Vitest and the worker harness select a separate test database, migrate and seed it, and retain their isolated channels. The default local role needs database-creation privileges on the first test run. The process harness uses ports 4410 and 4411 and terminates its own compiled children. Run it after building. See [test isolation](docs/testing/test-strategy.md). Playwright starts the development servers or reuses a local session. Screenshots go to test-results/screens; reviewed examples are in [design](docs/design/design-system.md). CI is configured for Ubuntu. Run `pnpm docs:check --live` with the API on port 4000 for response schema checks. Use `pnpm format` to apply Prettier.
+## Local benchmark results (2026-12-25)
 
-For schema changes use `pnpm exec prisma migrate dev --schema packages/database/prisma/schema.prisma --name descriptive_name --create-only` with a disposable development database and shadow database privileges. Review SQL, preserve custom guards, then deploy with db:migrate, regenerate and seed. Never use db push to replace migrations. The seed preserves existing state.
+All measurements ran on local loopback against compiled Node.js 24 servers, PostgreSQL 18.4 (`krikbuzz_test`), and isolated Redis 7.4.2. **They do not prove production AWS capacity.**
 
-## Code map
+| Scenario             | Clients | Hubs | Expected | Actual   | Missing | Dup   | OoO   | P95 (ms) | P99 (ms) | Max (ms) | Peak RSS (MiB) |
+| -------------------- | ------- | ---- | -------- | -------- | ------- | ----- | ----- | -------- | -------- | -------- | -------------- |
+| Baseline (100 balls) | 1       | 1    | 100      | 100      | 0       | 0     | 0     | 106      | 111      | 120      | 174.39         |
+| 10 concurrent        | 10      | 1    | 1000     | 1000     | 0       | 0     | 0     | 104      | 110      | 110      | 176.27         |
+| **50 concurrent**    | **50**  | 1    | **5000** | **5000** | **0**   | **0** | **0** | **106**  | **115**  | **119**  | **192.64**     |
+| 100 concurrent       | 100     | 1    | 10000    | 10000    | 0       | 0     | 0     | 107      | 115      | 118      | 237.77         |
+| 50 across 2 hubs     | 50      | 2    | 5000     | 5000     | 0       | 0     | 0     | 101      | 107      | 111      | 400.61         |
 
-| Path                    | Responsibility                                                                                                        |
-| ----------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| apps/web                | React, Vite, Router, Tailwind, customized shadcn/ui button, Radix dialogs, Lucide, Motion, TanStack Query and Zustand |
-| apps/api                | Express, ws upgrade boundary, Pino, Redis, Zod configuration                                                          |
-| packages/database       | Prisma schema, SQL migration, client, seed and integrity tests                                                        |
-| packages/shared         | TypeScript types and Zod wire schemas                                                                                 |
-| packages/cricket-engine | Deterministic scoring rules, generated inputs and reconstruction                                                      |
-| tests/e2e               | Browser interactions and viewport checks                                                                              |
-| .github/workflows       | Compose-backed CI                                                                                                     |
+Reconnect recovery: 20 s disconnect (`1808` -> `1944`) + mid-replay cut caught up in **`204 ms`**, Redis outage recovered from PostgreSQL with no next ball, backend restart resumed cleanly, slow consumer disconnected, and outbox drained. Full details in [docs/testing/load-test-report.md](docs/testing/load-test-report.md) and [docs/testing/recovery-tests.md](docs/testing/recovery-tests.md).
 
-## Local results and documentation
+## Tech stack
 
-Phase 2 passed 26 Vitest checks, 11 Playwright cases and a separate two-process restart check. The 1,000 seeded games covered 232,422 deliveries with no invariant failures. The [benchmark](docs/testing/simulation-benchmark.md) distinguishes engine, database and scheduling observations. Docker execution and hosted CI are unverified. Phase 3 must implement ordered native WebSocket fan-out, reconnect and live client integration before the 50-client test.
+React 19, Vite 7, TypeScript 5.9, Tailwind CSS 4, Zustand, TanStack Query, React Router 7, Motion for React, Radix UI, Lucide, Express 5, native `ws`, PostgreSQL 18, Prisma 6.19, Redis 7.4, Zod 4, Pino 10, Vitest 4, Supertest, Playwright, pnpm 10.28.2 monorepo.
 
-- [Evaluation matrix](docs/evaluation/requirements-matrix.md), [evidence](docs/evaluation/evidence-index.md), [submission checklist](docs/evaluation/submission-checklist.md) and [limitations](docs/KNOWN-LIMITATIONS.md)
-- [Engine](docs/architecture/simulation-engine.md), [database](docs/architecture/database-design.md), [transaction lifecycle](docs/architecture/event-lifecycle.md) and [decisions](docs/architecture/adr/README.md)
-- [OpenAPI](docs/api/openapi.yaml), [rule coverage](docs/testing/cricket-correctness.md) and [recovery scenarios](docs/testing/recovery-tests.md)
+## Documentation index
 
-Read the [architecture](docs/architecture/system-design.md), [contracts](docs/api/contracts.md), [design system](docs/design/design-system.md), [roadmap](docs/ROADMAP.md) and [contributor rules](AGENTS.md).
+- **Evaluation**: [EVALUATION.md](EVALUATION.md), [requirements matrix](docs/evaluation/requirements-matrix.md), [evidence index](docs/evaluation/evidence-index.md), [manifest](docs/evaluation/manifest.json), [walkthrough](docs/evaluation/judge-walkthrough.md), [submission checklist](docs/evaluation/submission-checklist.md)
+- **Architecture**: [system design](docs/architecture/system-design.md), [WebSocket recovery](docs/architecture/websocket-recovery.md), [event lifecycle](docs/architecture/event-lifecycle.md), [simulation engine](docs/architecture/simulation-engine.md), [database design](docs/architecture/database-design.md), [external data](docs/architecture/external-data.md), [scaling strategy](docs/architecture/scaling-strategy.md), [ADRs](docs/architecture/adr/README.md)
+- **Contracts**: [OpenAPI 3.1](docs/api/openapi.yaml), [HTTP contracts](docs/api/contracts.md), [WebSocket events](docs/api/websocket-events.md)
+- **Testing & design**: [test strategy](docs/testing/test-strategy.md), [load-test report](docs/testing/load-test-report.md), [recovery tests](docs/testing/recovery-tests.md), [cricket correctness](docs/testing/cricket-correctness.md), [design system](docs/design/design-system.md)
+- **Operations & roadmap**: [local setup](docs/deployment/local-setup.md), [AWS architecture (planned)](docs/deployment/aws-architecture.md), [troubleshooting](docs/deployment/troubleshooting.md), [known limitations](docs/KNOWN-LIMITATIONS.md), [roadmap](docs/ROADMAP.md), [AGENTS.md](AGENTS.md)
