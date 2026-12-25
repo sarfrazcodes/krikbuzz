@@ -12,7 +12,7 @@ These records document both implemented Phase 1–3 decisions and the planned AW
 
 ## ADR 003 · Native WebSocket protocol
 
-**Status** Accepted (implemented in Phase 3). **Context** The required URL `/ws?matchId=demo&since=N` and JSON frames must work with raw WebSocket clients. **Decision** Attach `ws` directly to the HTTP upgrade boundary (`noServer: true`, `maxPayload: 1024`, `perMessageDeflate: false`). **Alternative** Socket.IO framing or HTTP long-polling. **Reason** Zero protocol-specific handshake overhead; compatible with any native WebSocket evaluator. **Trade-off** Heartbeats, replay and backpressure require explicit code in [hub.ts](../../../apps/api/src/hub.ts).
+**Status** Accepted (implemented in Phase 3). **Context** The required URL `/ws?matchId=demo&since=N` and JSON frames must work with raw WebSocket clients. **Decision** Attach `ws` directly to the HTTP upgrade boundary (`noServer: true`, `maxPayload: 1024`, `perMessageDeflate: false`). **Alternative** Socket.IO framing or HTTP long-polling. **Reason** Zero protocol-specific handshake overhead; compatible with any native WebSocket evaluator. **Trade-off** Heartbeats, replay and backpressure require explicit code in [hub.ts](../../../backend/src/realtime/hub.ts).
 
 ## ADR 004 · Per-channel cursor
 

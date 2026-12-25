@@ -39,7 +39,7 @@ SPA deep-link rewriting uses [infra/aws/spa.js](../../infra/aws/spa.js) (CloudFr
 
 ## Frontend origin configuration
 
-Leave `VITE_API_ORIGIN` empty in production builds so [apps/web/src/stream.ts](../../apps/web/src/stream.ts) derives API requests from `location.origin` and upgrades WebSockets automatically to `wss://` on `https://` pages (or `ws://` locally on `http://`).
+Leave `VITE_API_ORIGIN` empty in production builds so [frontend/src/lib/stream.ts](../../frontend/src/lib/stream.ts) derives API requests from `location.origin` and upgrades WebSockets automatically to `wss://` on `https://` pages (or `ws://` locally on `http://`).
 
 ## Environment and secrets guidance
 
@@ -53,7 +53,7 @@ Leave `VITE_API_ORIGIN` empty in production builds so [apps/web/src/stream.ts](.
 
 1. Build workspace: `pnpm install --frozen-lockfile && pnpm db:generate && pnpm build`.
 2. Run additive migrations once **before** switching traffic: `pnpm db:migrate` (and `pnpm db:seed` on a fresh database only). Never run `prisma db push`.
-3. Upload `apps/web/dist` to the private S3 bucket (long `Cache-Control` for `assets/*`, short/revalidating for `index.html`) and invalidate `/index.html`.
+3. Upload `frontend/dist` to the private S3 bucket (long `Cache-Control` for `assets/*`, short/revalidating for `index.html`) and invalidate `/index.html`.
 4. Reload backend via `systemd` (`SIGTERM`); Express stops accepting new HTTP/WS connections, sends WS close `1001`, waits for active delivery ticks and outbox dispatch to drain (up to `10 s`), then exits cleanly. Clients reconnect automatically with exponential backoff and their last `seq`.
 5. Monitor `/api/health` (liveness), `/api/ready` (PostgreSQL + Redis), CloudWatch logs (Pino JSON: `outboxBacklog`, `driftMs`, `WS joined`/`WS left`, `Slow consumer`, `Outbox publish failed`), EC2 memory/CPU, and RDS connections/storage.
 

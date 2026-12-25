@@ -2,8 +2,8 @@ import { Digits, Bat } from "./Digits";
 export { Bat };
 import india from "flag-icons/flags/4x3/in.svg";
 import aus from "flag-icons/flags/4x3/au.svg";
-import type { Match } from "./preview/fixture";
-import { usePreview } from "./preview/store";
+import type { Match } from "../../preview/fixture";
+import { usePreview } from "../../preview/store";
 
 export function Score({ m }: { m: Match }) {
   const historical = usePreview((s) => s.historical);

@@ -10,5 +10,11 @@
     "noEmit": true,
     "types": ["node"]
   },
-  "include": ["apps", "packages", "tests", "playwright.config.ts"]
+  "include": [
+    "frontend",
+    "backend",
+    "packages",
+    "tests",
+    "playwright.config.ts"
+  ]
 }

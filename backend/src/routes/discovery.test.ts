@@ -3,7 +3,7 @@ import { createClient } from "redis";
 import { afterAll, beforeAll, expect, test } from "vitest";
 import request from "supertest";
 import { cricketData } from "./discovery";
-import { createApp } from "./app";
+import { createApp } from "../app";
 const redis = createClient({
   url: process.env.REDIS_URL,
   socket: { reconnectStrategy: false },

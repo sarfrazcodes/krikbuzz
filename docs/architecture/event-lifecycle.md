@@ -45,7 +45,7 @@ sequenceDiagram
 ## Atomicity and crash semantics
 
 - **Uncommitted events never escape**: `Ball`, `Game.state`, `Innings`, `Match.lastSeq`, and `OutboxEvent` rows (`match_start`, `ball`, `innings_end`, `match_end`) commit in one `ReadCommitted` transaction. Any error rolls back all of them together.
-- **No network or LLM calls inside the score transaction**: Outbox publication runs asynchronously in [apps/api/src/outbox.ts](../../apps/api/src/outbox.ts) with an independent advisory lock (`pg_try_advisory_xact_lock(28461, 1)`), never holding the simulation row lock.
+- **No network or LLM calls inside the score transaction**: Outbox publication runs asynchronously in [backend/src/realtime/outbox.ts](../../backend/src/realtime/outbox.ts) with an independent advisory lock (`pg_try_advisory_xact_lock(28461, 1)`), never holding the simulation row lock.
 - **Crash after publish, before mark**: If Redis receives a batch but the process dies or times out before `publishedAt` is saved, the next publisher pass re-sends that batch (at-least-once publication). Because the hub reads committed unique outbox keys and the client ignores `seq <= card.lastSeq`, delivery state application is idempotent (effectively-once).
 - **Backlog safety**: `scheduler.ts` samples `outboxBacklog` every 100 commits, `outbox.ts` logs pending counts on publish failures, and `hub.ts` sets `replay: true` on any frame older than `1500 ms` or behind the high-water mark so old backlogs never fire celebration effects.
 

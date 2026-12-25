@@ -11,7 +11,7 @@ import {
   type GameState,
 } from "@kb/cricket-engine";
 import { event } from "@kb/shared";
-import { createApp } from "./app";
+import { createApp } from "../app";
 import { tick, type Timing } from "./tick";
 
 const api = request(createApp("http://localhost:5173", async () => "PONG"));
@@ -248,7 +248,7 @@ test("full database-backed game, deterministic continuation, post-commit recover
 }, 120000);
 
 test("ambiguous publish repeats a committed batch and acknowledged keys drain once", async () => {
-  const { dispatch } = await import("./outbox");
+  const { dispatch } = await import("../realtime/outbox");
   const id = await channel();
   await advance(db, id);
   const batches: string[] = [];

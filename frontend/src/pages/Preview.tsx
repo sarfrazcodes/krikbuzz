@@ -12,17 +12,17 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { matches } from "@kb/shared";
-import { usePreview } from "./preview/store";
-import { fixture } from "./preview/fixture";
-import { Score } from "./Score";
-import { Scorecard, Live } from "./Live";
-import { Prediction, Ask, Playback } from "./Side";
-import { Modal } from "./Modal";
-import { Button } from "./components/ui/button";
-import "./style.css";
+import { usePreview } from "../preview/store";
+import { fixture } from "../preview/fixture";
+import { Score } from "../components/match/Score";
+import { Scorecard, Live } from "../components/match/Live";
+import { Prediction, Ask, Playback } from "../components/match/Side";
+import { Modal } from "../components/match/Modal";
+import { Button } from "../components/ui/button";
+import "../styles/style.css";
 const Controls = import.meta.env.DEV
   ? lazy(() =>
-      import("./preview/Controls").then((m) => ({ default: m.Controls })),
+      import("../preview/Controls").then((m) => ({ default: m.Controls })),
     )
   : null;
 function MatchList() {

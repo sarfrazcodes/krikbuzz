@@ -5,9 +5,9 @@ import { ArrowRight, Radio, ChevronDown } from "lucide-react";
 import india from "flag-icons/flags/4x3/in.svg";
 import australia from "flag-icons/flags/4x3/au.svg";
 import type { InningsState as Period, MatchResult } from "@kb/shared";
-import { Digits, Bat } from "./Digits";
-import { Celebration, Chip } from "./Effects";
-import { useStream, type Frame, type Centre } from "./stream";
+import { Digits, Bat } from "../components/match/Digits";
+import { Celebration, Chip } from "../components/match/Effects";
+import { useStream, type Frame, type Centre } from "../lib/stream";
 export const team = (id: string) => (id === "IND" ? "India" : "Australia");
 export function Flag({ id }: { id: string }) {
   return <img className="flag" src={id === "IND" ? india : australia} alt="" />;

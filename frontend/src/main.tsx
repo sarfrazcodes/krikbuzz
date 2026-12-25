@@ -11,12 +11,14 @@ import {
 import { QueryClientProvider } from "@tanstack/react-query";
 import { motion, MotionConfig } from "motion/react";
 import { Radio } from "lucide-react";
-import { connect, queryClient } from "./stream";
-import { Match } from "./Match";
-import { Home, Past, History, External } from "./Discovery";
-import "./style.css";
-import "./sports.css";
-const Preview = import.meta.env.DEV ? lazy(() => import("./Preview")) : null;
+import { connect, queryClient } from "./lib/stream";
+import { Match } from "./pages/Match";
+import { Home, Past, History, External } from "./pages/Discovery";
+import "./styles/style.css";
+import "./styles/sports.css";
+const Preview = import.meta.env.DEV
+  ? lazy(() => import("./pages/Preview"))
+  : null;
 function App() {
   const { pathname } = useLocation();
   const watch = pathname === "/" || pathname === "/matches/demo";

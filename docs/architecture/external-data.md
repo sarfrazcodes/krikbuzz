@@ -1,6 +1,6 @@
 # External cricket data integration
 
-Implementation: [apps/api/src/discovery.ts](../../apps/api/src/discovery.ts), [apps/api/src/discovery.test.ts](../../apps/api/src/discovery.test.ts).
+Implementation: [backend/src/routes/discovery.ts](../../backend/src/routes/discovery.ts), [backend/src/routes/discovery.test.ts](../../backend/src/routes/discovery.test.ts).
 
 Real-world match discovery is strictly isolated from the internal `demo` simulation. External failures, timeouts, missing credentials, or quota exhaustion never affect PostgreSQL scoring or `/ws`.
 
@@ -67,4 +67,4 @@ With the default `budget=100` and `pages=2`: `ceil(172800 / 80) = 2160 s` (36 mi
 
 ## Current status
 
-No live `CRICKET_API_KEY` is configured in this environment. The adapter, Redis caching, distributed lock, double-checked cache read, atomic budget enforcement, schema validation, secret-echo protection and stale fallbacks are verified with mocked upstream responses in [apps/api/src/discovery.test.ts](../../apps/api/src/discovery.test.ts) and UI states in [tests/e2e/live.spec.ts](../../tests/e2e/live.spec.ts). Live provider verification remains pending user credentials.
+No live `CRICKET_API_KEY` is configured in this environment. The adapter, Redis caching, distributed lock, double-checked cache read, atomic budget enforcement, schema validation, secret-echo protection and stale fallbacks are verified with mocked upstream responses in [backend/src/routes/discovery.test.ts](../../backend/src/routes/discovery.test.ts) and UI states in [tests/e2e/live.spec.ts](../../tests/e2e/live.spec.ts). Live provider verification remains pending user credentials.

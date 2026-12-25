@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { db } from "@kb/database";
 import type { Replay, Scorecard, Snapshot } from "@kb/shared";
 import { recordedBall } from "@kb/shared";
-import { restore } from "./tick";
+import { restore } from "../simulator/tick";
 import { z } from "zod";
 
 const cursor = z

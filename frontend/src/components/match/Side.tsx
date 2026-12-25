@@ -9,9 +9,9 @@ import {
 } from "lucide-react";
 import { motion } from "motion/react";
 import { buckets } from "@kb/shared";
-import { usePreview, playStep } from "./preview/store";
-import { type Match, total } from "./preview/fixture";
-import { Button } from "./components/ui/button";
+import { usePreview, playStep } from "../../preview/store";
+import { type Match, total } from "../../preview/fixture";
+import { Button } from "../ui/button";
 import { Modal } from "./Modal";
 
 function Countdown({ start }: { start?: number }) {

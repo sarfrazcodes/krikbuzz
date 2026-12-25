@@ -30,14 +30,15 @@ for (const args of [
   ["db:migrate"],
   ["db:seed"],
   process.argv[2] === "--bench"
-    ? ["exec", "tsx", "apps/api/bench/run.ts", process.argv[3]]
+    ? ["exec", "tsx", "backend/bench/run.ts", process.argv[3]]
     : process.argv[2] === "--workers"
       ? ["exec", "tsx", "packages/database/src/process-check.ts"]
       : [
           "exec",
           "vitest",
           "run",
-          "apps",
+          "frontend",
+          "backend",
           "packages",
           "--reporter=verbose",
           ...process.argv.slice(2),

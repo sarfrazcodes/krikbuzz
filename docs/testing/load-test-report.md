@@ -11,7 +11,7 @@ Machine-readable outputs:
 
 ## Methodology
 
-- Harness: [apps/api/bench/run.ts](../../apps/api/bench/run.ts) via `pnpm test:ws`, `pnpm test:multi-instance`, `pnpm test:recovery`, and `pnpm test:load`.
+- Harness: [backend/bench/run.ts](../../backend/bench/run.ts) via `pnpm test:ws`, `pnpm test:multi-instance`, `pnpm test:recovery`, and `pnpm test:load`.
 - All WebSocket clients connect using `ws` to `/ws?matchId=demo&since=<latest>` **before** the measurement window starts.
 - Each primary run observes `100` consecutive committed deliveries across live game transitions (`games` column shows game rollovers during the window).
 - Every received `ball` payload is deeply compared (`assert.deepEqual`) against the authoritative PostgreSQL `Ball.event` row.

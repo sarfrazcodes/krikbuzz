@@ -4,14 +4,14 @@
 
 ```mermaid
 flowchart LR
-  subgraph Browser["React SPA (apps/web)"]
+  subgraph Browser["React SPA (frontend)"]
     Home["Discovery Homepage (/)"]
     Demo["Live Match Centre (/matches/demo)"]
     Hist["Simulation History (/history)"]
     Ext["External Match (/matches/external/:id)"]
     Store["Zustand + TanStack Query (stream.ts)"]
   end
-  subgraph API["Node.js 24 Backend (apps/api)"]
+  subgraph API["Node.js 24 Backend (backend)"]
     HTTP["Express REST API"]
     WS["Native ws Hub (/ws)"]
     Sched["Deadline-fenced Scheduler"]

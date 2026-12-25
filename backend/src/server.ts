@@ -1,9 +1,9 @@
-import { cricketData } from "./discovery";
-import { startScheduler } from "./scheduler";
+import { cricketData } from "./routes/discovery";
+import { startScheduler } from "./simulator/scheduler";
 import { createServer } from "node:http";
 import { createClient } from "redis";
-import { attachHub } from "./hub";
-import { publication } from "./outbox";
+import { attachHub } from "./realtime/hub";
+import { publication } from "./realtime/outbox";
 import { db } from "@kb/database";
 import { createApp, environment, logger } from "./app";
 

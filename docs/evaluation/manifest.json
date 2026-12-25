@@ -9,8 +9,8 @@
       "implementationFiles": [
         "packages/cricket-engine/src/rules.ts",
         "packages/cricket-engine/src/generator.ts",
-        "apps/api/src/tick.ts",
-        "apps/api/src/scheduler.ts"
+        "backend/src/simulator/tick.ts",
+        "backend/src/simulator/scheduler.ts"
       ],
       "testFiles": [
         "packages/cricket-engine/src/rules.test.ts",
@@ -33,12 +33,12 @@
         "packages/database/prisma/schema.prisma",
         "packages/database/prisma/migrations/0001_foundation/migration.sql",
         "packages/database/prisma/migrations/0002_simulation/migration.sql",
-        "apps/api/src/app.ts",
-        "apps/api/src/reads.ts"
+        "backend/src/app.ts",
+        "backend/src/routes/reads.ts"
       ],
       "testFiles": [
-        "apps/api/src/app.test.ts",
-        "apps/api/src/simulation.test.ts",
+        "backend/src/app.test.ts",
+        "backend/src/simulator/simulation.test.ts",
         "packages/database/src/constraints.test.ts"
       ],
       "verificationCommand": "pnpm test && pnpm docs:check --live",
@@ -54,15 +54,15 @@
       "description": "Native ws endpoint (/ws?matchId=demo&since=N), strict validation, ping/pong heartbeat, backpressure 1013 close, transactional outbox publisher, and Redis Pub/Sub distribution",
       "status": "VERIFIED",
       "implementationFiles": [
-        "apps/api/src/hub.ts",
-        "apps/api/src/outbox.ts",
-        "apps/api/src/server.ts",
+        "backend/src/realtime/hub.ts",
+        "backend/src/realtime/outbox.ts",
+        "backend/src/server.ts",
         "packages/shared/src/index.ts"
       ],
       "testFiles": [
-        "apps/api/src/hub.test.ts",
-        "apps/api/src/simulation.test.ts",
-        "apps/api/bench/run.ts"
+        "backend/src/realtime/hub.test.ts",
+        "backend/src/simulator/simulation.test.ts",
+        "backend/bench/run.ts"
       ],
       "verificationCommand": "pnpm test && pnpm test:ws && pnpm test:multi-instance && pnpm test:load",
       "evidenceFiles": [
@@ -79,14 +79,14 @@
       "description": "Race-safe moving-watermark replay-to-live handoff, 20 s disconnect replay, mid-replay disconnect recovery, Redis outage reconciliation, backend restart recovery, and idempotent client state application",
       "status": "VERIFIED",
       "implementationFiles": [
-        "apps/api/src/hub.ts",
-        "apps/api/src/outbox.ts",
-        "apps/web/src/stream.ts"
+        "backend/src/realtime/hub.ts",
+        "backend/src/realtime/outbox.ts",
+        "frontend/src/lib/stream.ts"
       ],
       "testFiles": [
-        "apps/api/bench/run.ts",
-        "apps/api/src/hub.test.ts",
-        "apps/web/src/stream.test.ts",
+        "backend/bench/run.ts",
+        "backend/src/realtime/hub.test.ts",
+        "frontend/src/lib/stream.test.ts",
         "tests/e2e/live.spec.ts"
       ],
       "verificationCommand": "pnpm test:recovery && pnpm test && pnpm test:e2e",
@@ -102,16 +102,16 @@
       "description": "Today's Matches homepage (/), IST date navigation, status filters, featured live demo module, live match centre (/matches/demo), external match details (/matches/external/:id), and stable simulation history (/history, /history/:gameId)",
       "status": "VERIFIED",
       "implementationFiles": [
-        "apps/web/src/main.tsx",
-        "apps/web/src/Discovery.tsx",
-        "apps/web/src/Match.tsx",
-        "apps/web/src/Digits.tsx",
-        "apps/web/src/Effects.tsx",
-        "apps/web/src/dates.ts",
-        "apps/web/src/sports.css"
+        "frontend/src/main.tsx",
+        "frontend/src/pages/Discovery.tsx",
+        "frontend/src/pages/Match.tsx",
+        "frontend/src/components/match/Digits.tsx",
+        "frontend/src/components/match/Effects.tsx",
+        "frontend/src/lib/dates.ts",
+        "frontend/src/styles/sports.css"
       ],
       "testFiles": [
-        "apps/web/src/stream.test.ts",
+        "frontend/src/lib/stream.test.ts",
         "tests/e2e/live.spec.ts",
         "tests/e2e/preview.spec.ts"
       ],
@@ -134,11 +134,11 @@
       "description": "Backend CricketDataProvider proxy for CricAPI v1 with Redis caching, distributed lock, double-checked cache read, Lua daily budget, secret isolation, and stale fallback",
       "status": "IMPLEMENTED",
       "implementationFiles": [
-        "apps/api/src/discovery.ts",
-        "apps/api/src/app.ts",
-        "apps/api/src/server.ts"
+        "backend/src/routes/discovery.ts",
+        "backend/src/app.ts",
+        "backend/src/server.ts"
       ],
-      "testFiles": ["apps/api/src/discovery.test.ts"],
+      "testFiles": ["backend/src/routes/discovery.test.ts"],
       "verificationCommand": "pnpm test",
       "evidenceFiles": ["docs/architecture/external-data.md"],
       "limitations": "No live CRICKET_API_KEY configured; verified with mocked responses only. Fetches offset=0 only."
@@ -150,7 +150,7 @@
       "implementationFiles": [
         "infra/aws/nginx.conf",
         "infra/aws/spa.js",
-        "apps/web/src/stream.ts"
+        "frontend/src/lib/stream.ts"
       ],
       "testFiles": ["scripts/check-docs.mjs"],
       "verificationCommand": "pnpm lint && pnpm docs:check",

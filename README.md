@@ -23,11 +23,39 @@ Start with [EVALUATION.md](EVALUATION.md) for a concise evaluation navigation in
 
 Development-only manual fixture controls remain isolated at `/preview` during `pnpm dev`. Production visitors never see fixture editing controls.
 
+## Folder structure
+
+```text
+frontend/                  React + Vite web app (pages, components, live WS client, styles)
+  public/                  Static assets (stadium image, logo)
+  src/pages/               Route screens (Discovery, Match, Preview)
+  src/components/match/    Match centre UI (Score, Digits, Effects, Live, Side, Modal)
+  src/components/ui/       Reusable UI primitives (button)
+  src/lib/                 Live WebSocket stream client, IST dates & unit tests
+  src/preview/             Dev-only Phase 1 manual fixture controls
+  src/styles/              Global and sports broadcast CSS
+backend/                   Express API, native WebSocket hub, simulator & benchmarks
+  src/server.ts            Startup, Redis/DB wiring & graceful shutdown
+  src/app.ts               Express app, middleware & env validation
+  src/routes/              HTTP routes (reads.ts, discovery.ts)
+  src/realtime/            WebSocket hub & transactional outbox publisher (hub.ts, outbox.ts)
+  src/simulator/           Atomic delivery transaction & scheduler (tick.ts, scheduler.ts)
+  bench/                   doctor.ts, load, multi-instance & recovery benchmark harness
+packages/                  Shared internal packages used by frontend and backend
+  cricket-engine/          Pure T20 cricket rules, generator & invariant tests
+  database/                Prisma schema, SQL migrations, seed & isolated test runner
+  shared/                  Shared TypeScript wire types & Zod validation schemas
+tests/e2e/                 Playwright end-to-end browser tests
+infra/aws/                 Nginx WebSocket proxy & CloudFront SPA rewrite (not deployed)
+scripts/                   Documentation, OpenAPI, Mermaid & manifest checks
+docs/                      Architecture, API, testing, deployment & evaluation docs
+```
+
 ## Architecture
 
 ```mermaid
 flowchart LR
-  Web["React SPA (apps/web)"] -->|"GET /api/*"| API["Express API (apps/api)"]
+  Web["React SPA (frontend)"] -->|"GET /api/*"| API["Express API (backend)"]
   Web <-->|"WS /ws?matchId=demo&since=N"| Hub["Native ws Hub"]
   API --> PG[("PostgreSQL (Authoritative)")]
   Sched["Deadline-fenced Scheduler"] -->|"Single TX: Score + Outbox"| PG

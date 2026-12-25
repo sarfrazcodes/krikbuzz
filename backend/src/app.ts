@@ -1,5 +1,8 @@
-import { registerDiscovery, type CricketDataProvider } from "./discovery";
-import { registerReads } from "./reads";
+import {
+  registerDiscovery,
+  type CricketDataProvider,
+} from "./routes/discovery";
+import { registerReads } from "./routes/reads";
 import { randomUUID } from "node:crypto";
 import cors from "cors";
 import express, { type ErrorRequestHandler } from "express";

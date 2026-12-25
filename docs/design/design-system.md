@@ -4,7 +4,7 @@ Lead with the chase and legal balls remaining. Keep the dark sports broadcast pa
 
 ## Tokens
 
-Theme and responsive custom properties live in [style.css](../../apps/web/src/style.css) and [sports.css](../../apps/web/src/sports.css).
+Theme and responsive custom properties live in [style.css](../../frontend/src/styles/style.css) and [sports.css](../../frontend/src/styles/sports.css).
 
 | Token                | Value and use                                                                                    |
 | -------------------- | ------------------------------------------------------------------------------------------------ |

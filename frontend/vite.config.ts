@@ -3,9 +3,9 @@ import react from "@vitejs/plugin-react";
 import tailwind from "@tailwindcss/vite";
 import { loadEnv } from "vite";
 export default defineConfig(({ mode }) => {
-  const env = loadEnv(mode, "../../", "");
+  const env = loadEnv(mode, "../", "");
   return {
-    envDir: "../../",
+    envDir: "../",
     plugins: [react(), tailwind()],
     server: {
       port: 5173,

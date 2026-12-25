@@ -14,8 +14,8 @@ import { motion } from "motion/react";
 import type { Discovery, Fixture, InningsState, MatchResult } from "@kb/shared";
 import { overs } from "@kb/cricket-engine";
 import { Board, Cards, Flag, team, resultText } from "./Match";
-import { get } from "./stream";
-import { dayKey, moment, clock } from "./dates";
+import { get } from "../lib/stream";
+import { dayKey, moment, clock } from "../lib/dates";
 
 type Game = {
   id: string;

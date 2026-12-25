@@ -1,6 +1,6 @@
 # WebSocket lifecycle and ordered recovery
 
-Implementation: [apps/api/src/hub.ts](../../apps/api/src/hub.ts), [apps/api/src/outbox.ts](../../apps/api/src/outbox.ts), [apps/web/src/stream.ts](../../apps/web/src/stream.ts).
+Implementation: [backend/src/realtime/hub.ts](../../backend/src/realtime/hub.ts), [backend/src/realtime/outbox.ts](../../backend/src/realtime/outbox.ts), [frontend/src/lib/stream.ts](../../frontend/src/lib/stream.ts).
 
 ## Design goal
 
@@ -66,7 +66,7 @@ sequenceDiagram
 
 ## Frontend recovery state machine
 
-The React client ([apps/web/src/stream.ts](../../apps/web/src/stream.ts)) loads an authoritative MVCC snapshot from `GET /api/matches/demo/centre`, reads `lastSeq`, and opens `/ws?matchId=demo&since=<lastSeq>`.
+The React client ([frontend/src/lib/stream.ts](../../frontend/src/lib/stream.ts)) loads an authoritative MVCC snapshot from `GET /api/matches/demo/centre`, reads `lastSeq`, and opens `/ws?matchId=demo&since=<lastSeq>`.
 
 - **States**: `Connecting`, `Live`, `Reconnecting`, `Recovering`, `Offline`.
 - **Idempotency**: `advance(card, frame)` ignores any frame with `seq <= card.lastSeq` (returning the previous object reference so no re-render or animation fires) and throws on any gap (`seq !== card.lastSeq + 1`), unexpected game change without a finished result, player mismatch, or score mismatch — triggering a snapshot refresh.

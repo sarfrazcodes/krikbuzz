@@ -1,11 +1,11 @@
 import { motion, useReducedMotion } from "motion/react";
 import { useState } from "react";
 import { overs } from "@kb/cricket-engine";
-import { legal, total, type Match } from "./preview/fixture";
-import { usePreview } from "./preview/store";
+import { legal, total, type Match } from "../../preview/fixture";
+import { usePreview } from "../../preview/store";
 import { Bat } from "./Score";
-import { australia } from "./preview/fixture";
-import { Button } from "./components/ui/button";
+import { australia } from "../../preview/fixture";
+import { Button } from "../ui/button";
 
 import { Celebration, Chip } from "./Effects";
 function Timeline({ m }: { m: Match }) {

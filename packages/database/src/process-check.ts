@@ -11,7 +11,7 @@ const latest = async () =>
 const initial = await latest();
 const workers: ChildProcess[] = [];
 function launch(port: string) {
-  const child = spawn(process.execPath, ["apps/api/dist/server.js"], {
+  const child = spawn(process.execPath, ["backend/dist/server.js"], {
     env: {
       ...process.env,
       PORT: port,

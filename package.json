@@ -12,7 +12,7 @@
     "db:generate": "prisma generate --schema packages/database/prisma/schema.prisma",
     "db:migrate": "prisma migrate deploy --schema packages/database/prisma/schema.prisma",
     "db:seed": "tsx --env-file=.env packages/database/src/seed.ts",
-    "dev": "pnpm --parallel --filter \"./apps/*\" run dev",
+    "dev": "pnpm --parallel --filter @kb/web --filter @kb/api run dev",
     "build": "pnpm typecheck && pnpm -r build",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
@@ -25,7 +25,7 @@
     "test:multi-instance": "pnpm --filter @kb/api build && tsx --env-file=.env packages/database/src/test-runner.ts --bench multi-instance",
     "test:load": "pnpm --filter @kb/api build && tsx --env-file=.env packages/database/src/test-runner.ts --bench load",
     "test:recovery": "pnpm --filter @kb/api build && tsx --env-file=.env packages/database/src/test-runner.ts --bench recovery",
-    "doctor": "tsx --env-file=.env apps/api/bench/doctor.ts",
+    "doctor": "tsx --env-file=.env backend/bench/doctor.ts",
     "verify": "pnpm run doctor && pnpm lint && pnpm build && pnpm docs:check && pnpm test && pnpm test:workers && pnpm test:ws && pnpm test:recovery && pnpm test:load && pnpm test:e2e"
   },
   "devDependencies": {

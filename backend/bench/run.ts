@@ -68,7 +68,7 @@ async function until(fn: () => Promise<boolean> | boolean, timeout = 10000) {
   }
 }
 async function server(i: number) {
-  const child = fork("apps/api/bench/node.mjs", [], {
+  const child = fork("backend/bench/node.mjs", [], {
     execArgv: [],
     silent: true,
     env: {
