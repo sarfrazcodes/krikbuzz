@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "@kb/database": "workspace:*",
+    "@kb/cricket-engine": "workspace:*",
     "@prisma/client": "6.19.2",
     "@kb/shared": "workspace:*",
     "express": "5",

@@ -72,23 +72,26 @@ model Player {
 }
 
 model Match {
-  id            String        @id
-  homeId        String
-  awayId        String
-  home          Team          @relation("home", fields: [homeId], references: [id], onDelete: Restrict)
-  away          Team          @relation("away", fields: [awayId], references: [id], onDelete: Restrict)
-  maxLegalBalls Int           @default(120)
-  intervalMs    Int           @default(2500)
-  lastSeq       Int           @default(0)
-  status        Status        @default(SCHEDULED)
-  games         Game[]
-  messages      ChatMessage[]
-  events        OutboxEvent[]
-  createdAt     DateTime      @default(now())
-  updatedAt     DateTime      @updatedAt
+  nextDeliveryAt DateTime?     @db.Timestamptz(3)
+  id             String        @id
+  homeId         String
+  awayId         String
+  home           Team          @relation("home", fields: [homeId], references: [id], onDelete: Restrict)
+  away           Team          @relation("away", fields: [awayId], references: [id], onDelete: Restrict)
+  maxLegalBalls  Int           @default(120)
+  intervalMs     Int           @default(2500)
+  lastSeq        Int           @default(0)
+  status         Status        @default(SCHEDULED)
+  games          Game[]
+  messages       ChatMessage[]
+  events         OutboxEvent[]
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
 }
 
 model Game {
+  state     Json?
+  firstSeq  Int?
   id        String    @id @default(cuid())
   matchId   String
   match     Match     @relation(fields: [matchId], references: [id], onDelete: Restrict)
@@ -97,6 +100,7 @@ model Game {
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
 
+  @@unique([matchId, firstSeq])
   @@unique([matchId, id])
   @@index([matchId, status, createdAt])
 }
@@ -123,6 +127,8 @@ model Innings {
 }
 
 model Ball {
+  input            Json?
+  event            Json?
   matchId          String
   seq              Int
   gameId           String

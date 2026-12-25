@@ -17,23 +17,30 @@
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
     "typecheck": "tsc",
-    "test": "node --env-file=.env node_modules/vitest/vitest.mjs run apps packages",
+    "test": "tsx --env-file=.env packages/database/src/test-runner.ts",
+    "test:workers":"tsx --env-file=.env packages/database/src/test-runner.ts --workers",
+    "docs:check":"node scripts/check-docs.mjs",
     "test:e2e": "playwright test"
   },
   "devDependencies": {
+    "@apidevtools/swagger-parser": "^12.1.0",
     "@eslint/js": "9",
     "@playwright/test": "1.66.1",
     "@types/node": "24",
     "@types/supertest": "latest",
+    "ajv": "^8.20.0",
     "esbuild": "latest",
     "eslint": "9",
     "eslint-plugin-react-hooks": "latest",
+    "jsdom": "^27.4.0",
+    "mermaid": "^11.17.2",
     "prettier": "latest",
     "prisma": "6.19.2",
     "supertest": "latest",
     "tsx": "latest",
     "typescript": "5.9.3",
     "typescript-eslint": "8",
-    "vitest": "4"
+    "vitest": "4",
+    "yaml": "^2.9.1"
   }
 }

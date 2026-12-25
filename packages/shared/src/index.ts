@@ -61,3 +61,28 @@ export const event = z.discriminatedUnion("type", [
   }),
 ]);
 export type MatchEvent = z.infer<typeof event>;
+export type { GameState, InningsState, MatchResult } from "@kb/cricket-engine";
+import type { InningsState, MatchResult } from "@kb/cricket-engine";
+export const recordedBall = ball.extend({
+  partnerId: id,
+  legalBallsBefore: count,
+  completed: count,
+  dismissal: z.enum(["BOWLED", "CAUGHT"]).nullable(),
+  extraDetails: z.object({
+    wides: count,
+    noBalls: count,
+    byes: count,
+    legByes: count,
+  }),
+});
+export type Replay = { balls: z.infer<typeof recordedBall>[] };
+export type Snapshot = {
+  matchId: string;
+  lastSeq: number;
+  gameId: string | null;
+  status: "SCHEDULED" | "LIVE" | "FINISHED";
+  innings: number | null;
+  score: z.infer<typeof score> | null;
+  result: MatchResult | null;
+};
+export type Scorecard = Snapshot & { periods: InningsState[] };

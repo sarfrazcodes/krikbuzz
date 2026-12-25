@@ -4,6 +4,7 @@
   "name": "@kb/shared",
   "exports": "./src/index.ts",
   "dependencies": {
+    "@kb/cricket-engine": "workspace:*",
     "zod": "4"
   }
 }
