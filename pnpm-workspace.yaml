@@ -1,0 +1,9 @@
+packages:
+  - apps/*
+  - packages/*
+onlyBuiltDependencies:
+  - "@prisma/engines"
+  - "@prisma/client"
+  - prisma
+  - esbuild
+minimumReleaseAge: 0

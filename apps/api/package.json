@@ -1,0 +1,25 @@
+{
+  "private": true,
+  "type": "module",
+  "name": "@kb/api",
+  "scripts": {
+    "dev": "tsx watch --env-file=../../.env src/server.ts",
+    "build": "esbuild src/server.ts --bundle --platform=node --format=esm --external:@prisma/client --external:pino --external:pino-http --external:ws --external:redis --external:express --external:cors --outfile=dist/server.js",
+    "start": "node --env-file=../../.env dist/server.js"
+  },
+  "dependencies": {
+    "@kb/database": "workspace:*",
+    "@prisma/client": "6.19.2",
+    "@kb/shared": "workspace:*",
+    "express": "5",
+    "@types/express": "5",
+    "ws": "latest",
+    "@types/ws": "latest",
+    "cors": "latest",
+    "@types/cors": "latest",
+    "redis": "5",
+    "pino": "10",
+    "pino-http": "latest",
+    "zod": "4"
+  }
+}

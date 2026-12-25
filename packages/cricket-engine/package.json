@@ -1,0 +1,7 @@
+{
+  "private": true,
+  "type": "module",
+  "name": "@kb/cricket-engine",
+  "exports": "./src/index.ts",
+  "dependencies": {}
+}

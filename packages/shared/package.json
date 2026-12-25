@@ -1,0 +1,9 @@
+{
+  "private": true,
+  "type": "module",
+  "name": "@kb/shared",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "zod": "4"
+  }
+}

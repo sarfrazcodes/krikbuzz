@@ -1,0 +1,45 @@
+import { createServer } from "node:http";
+import { createClient } from "redis";
+import { WebSocketServer } from "ws";
+import { db } from "@kb/database";
+import { createApp, environment, logger } from "./app";
+
+const config = environment.safeParse(process.env);
+if (!config.success) {
+  logger.fatal(
+    { invalid: config.error.issues.map((i) => i.path.join(".")) },
+    "Check environment variables",
+  );
+  process.exit(1);
+}
+const { PORT, WEB_ORIGIN, REDIS_URL } = config.data;
+const redis = createClient({ url: REDIS_URL, disableOfflineQueue: true });
+redis.on("error", () => logger.warn("Redis connection unavailable"));
+const server = createServer(createApp(WEB_ORIGIN, () => redis.ping()));
+const hub = new WebSocketServer({ noServer: true });
+server.on("upgrade", (req, socket) => {
+  const status =
+    req.url?.split("?")[0] === "/ws" ? "501 Not Implemented" : "404 Not Found";
+  socket.end("HTTP/1.1 " + status + "\r\nConnection: close\r\n\r\n");
+});
+let stopping = false;
+function stop() {
+  if (stopping) return;
+  stopping = true;
+  setTimeout(() => process.exit(1), 10000).unref();
+  hub.close();
+  server.close(async () => {
+    if (redis.isOpen) redis.destroy();
+    await db.$disconnect();
+    logger.info("Stopped");
+  });
+}
+process.on("SIGINT", stop);
+process.on("SIGTERM", stop);
+server.on("error", () => {
+  logger.fatal("HTTP listener failed");
+  process.exitCode = 1;
+  stop();
+});
+void redis.connect().catch(() => logger.warn("Redis disconnected"));
+server.listen(PORT, () => logger.info({ port: PORT }, "Listening"));

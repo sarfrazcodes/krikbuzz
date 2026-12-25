@@ -1,0 +1,64 @@
+import { randomUUID } from "node:crypto";
+import cors from "cors";
+import express, { type ErrorRequestHandler } from "express";
+import { pinoHttp } from "pino-http";
+import { pino } from "pino";
+import { z } from "zod";
+import { db } from "@kb/database";
+import { matches } from "@kb/shared";
+
+export const environment = z.object({
+  PORT: z.coerce.number().int().min(1).max(65535).default(4000),
+  DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
+  REDIS_URL: z.url({ protocol: /^rediss?$/ }),
+  WEB_ORIGIN: z
+    .url({ protocol: /^https?$/ })
+    .transform((v) => new URL(v).origin),
+});
+export const logger = pino({
+  redact: ["req.headers.authorization", "req.headers.cookie"],
+});
+export function createApp(origin: string, ping: () => Promise<string>) {
+  const app = express();
+  app.disable("x-powered-by");
+  app.use(
+    pinoHttp({
+      logger,
+      genReqId: (_, res) => {
+        const id = randomUUID();
+        res.setHeader("X-Request-Id", id);
+        return id;
+      },
+    }),
+  );
+  app.use(cors({ origin }), express.json({ limit: "16kb" }));
+  app.get("/api/health", (_, res) => res.json({ status: "ok" }));
+  app.get("/api/ready", async (_, res) => {
+    try {
+      const [, pong] = await Promise.all([db.$queryRaw`SELECT 1`, ping()]);
+      if (pong !== "PONG") throw Error("Redis unavailable");
+      res.json({ status: "ready" });
+    } catch {
+      res.status(503).json({ status: "unavailable" });
+    }
+  });
+  app.get("/api/matches", async (_, res) => {
+    const rows = await db.match.findMany({
+      include: { home: true, away: true },
+      orderBy: { id: "asc" },
+    });
+    res.json(matches.parse({ matches: rows }));
+  });
+  app.use((_, res) => res.status(404).json({ error: "Route not found" }));
+  const errors: ErrorRequestHandler = (err, req, res, next) => {
+    if (res.headersSent) return next(err);
+    const status = [400, 413, 415].includes(err.status) ? err.status : 500;
+    req.log.error({ status }, "Request failed");
+    res.status(status).json({
+      error: status === 500 ? "Internal error" : "Invalid request",
+      requestId: req.id,
+    });
+  };
+  app.use(errors);
+  return app;
+}
