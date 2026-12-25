@@ -20,7 +20,11 @@
     "test": "tsx --env-file=.env packages/database/src/test-runner.ts",
     "test:workers": "tsx --env-file=.env packages/database/src/test-runner.ts --workers",
     "docs:check": "node scripts/check-docs.mjs",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:ws": "pnpm --filter @kb/api build && tsx --env-file=.env packages/database/src/test-runner.ts --bench ws",
+    "test:multi-instance": "pnpm --filter @kb/api build && tsx --env-file=.env packages/database/src/test-runner.ts --bench multi-instance",
+    "test:load": "pnpm --filter @kb/api build && tsx --env-file=.env packages/database/src/test-runner.ts --bench load",
+    "test:recovery": "pnpm --filter @kb/api build && tsx --env-file=.env packages/database/src/test-runner.ts --bench recovery"
   },
   "devDependencies": {
     "@apidevtools/swagger-parser": "^12.1.0",

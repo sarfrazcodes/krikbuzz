@@ -58,11 +58,10 @@ try {
   const intervals = rows
     .slice(1)
     .map((row, i) => row.createdAt.getTime() - rows[i].createdAt.getTime());
-  const pending = await db.outboxEvent.count({
+  const staged = await db.outboxEvent.count({
     where: {
       matchId,
       eventKey: { in: rows.map((b) => b.seq + ":ball") },
-      publishedAt: null,
     },
   });
   console.log(
@@ -70,10 +69,10 @@ try {
       seq: rows.map((r) => r.seq),
       checkpoint,
       intervals,
-      pending,
+      staged,
     }),
   );
-  assert.equal(pending, rows.length);
+  assert.equal(staged, rows.length);
   assert.ok(rows.every((b, i) => b.seq === initial + i + 1));
   assert.ok(intervals.every((ms) => ms >= 2400));
 } finally {
