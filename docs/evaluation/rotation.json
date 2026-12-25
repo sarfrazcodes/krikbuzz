@@ -1,0 +1,82 @@
+{
+  "games": [
+    {
+      "id": "cmy2k6l9h0001fwc7o9yib187",
+      "status": "LIVE",
+      "firstSeq": 248,
+      "createdAt": "2026-12-25T05:37:21.701Z",
+      "result": null
+    },
+    {
+      "id": "cmy2jt6720001fw0h6l6t1ub5",
+      "status": "FINISHED",
+      "firstSeq": 1,
+      "createdAt": "2026-12-25T05:26:55.646Z",
+      "result": {
+        "by": "runs",
+        "margin": 10,
+        "winner": "AUS"
+      }
+    }
+  ],
+  "since": 246,
+  "balls": [
+    {
+      "matchId": "demo",
+      "gameId": "cmy2jt6720001fw0h6l6t1ub5",
+      "innings": 2,
+      "type": "ball",
+      "seq": 247,
+      "delivery": "LEGAL",
+      "batterId": "IND10",
+      "bowlerId": "AUS7",
+      "batRuns": 1,
+      "extras": 0,
+      "isWicket": false,
+      "score": {
+        "runs": 152,
+        "wickets": 8,
+        "legalBalls": 120
+      },
+      "partnerId": "IND8",
+      "legalBallsBefore": 119,
+      "completed": 1,
+      "dismissal": null,
+      "extraDetails": {
+        "wides": 0,
+        "noBalls": 0,
+        "byes": 0,
+        "legByes": 0
+      }
+    },
+    {
+      "matchId": "demo",
+      "gameId": "cmy2k6l9h0001fwc7o9yib187",
+      "innings": 1,
+      "type": "ball",
+      "seq": 248,
+      "delivery": "LEGAL",
+      "batterId": "AUS1",
+      "bowlerId": "IND6",
+      "batRuns": 0,
+      "extras": 0,
+      "isWicket": true,
+      "score": {
+        "runs": 0,
+        "wickets": 1,
+        "legalBalls": 1
+      },
+      "partnerId": "AUS2",
+      "legalBallsBefore": 0,
+      "completed": 0,
+      "dismissal": "CAUGHT",
+      "extraDetails": {
+        "wides": 0,
+        "noBalls": 0,
+        "byes": 0,
+        "legByes": 0
+      }
+    }
+  ],
+  "checkedThrough": 248
+}

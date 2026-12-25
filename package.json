@@ -18,8 +18,8 @@
     "format": "prettier --write .",
     "typecheck": "tsc",
     "test": "tsx --env-file=.env packages/database/src/test-runner.ts",
-    "test:workers":"tsx --env-file=.env packages/database/src/test-runner.ts --workers",
-    "docs:check":"node scripts/check-docs.mjs",
+    "test:workers": "tsx --env-file=.env packages/database/src/test-runner.ts --workers",
+    "docs:check": "node scripts/check-docs.mjs",
     "test:e2e": "playwright test"
   },
   "devDependencies": {

@@ -24,6 +24,9 @@ test("does not simulate auth", async () => {
 test("rejects incorrect configuration", () => {
   for (const fields of [
     { PORT: "0" },
+    { DELIVERY_MS: "0" },
+    { INNINGS_DELAY_MS: "3001" },
+    { GAME_DELAY_MS: "abc" },
     { DATABASE_URL: "file://test" },
     { REDIS_URL: "" },
     { WEB_ORIGIN: "*" },

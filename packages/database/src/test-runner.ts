@@ -29,15 +29,17 @@ process.env.DATABASE_URL = target.href;
 for (const args of [
   ["db:migrate"],
   ["db:seed"],
-  process.argv[2]==="--workers"?["exec","tsx","packages/database/src/process-check.ts"]:[
-    "exec",
-    "vitest",
-    "run",
-    "apps",
-    "packages",
-    "--reporter=verbose",
-    ...process.argv.slice(2),
-  ],
+  process.argv[2] === "--workers"
+    ? ["exec", "tsx", "packages/database/src/process-check.ts"]
+    : [
+        "exec",
+        "vitest",
+        "run",
+        "apps",
+        "packages",
+        "--reporter=verbose",
+        ...process.argv.slice(2),
+      ],
 ]) {
   const result = spawnSync("pnpm", args, { stdio: "inherit" });
   if (result.status !== 0) process.exit(result.status ?? 1);

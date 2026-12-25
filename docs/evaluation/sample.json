@@ -1,0 +1,441 @@
+{
+  "since": 92,
+  "replay": {
+    "balls": [
+      {
+        "matchId": "demo",
+        "gameId": "cmy2jt6720001fw0h6l6t1ub5",
+        "innings": 1,
+        "type": "ball",
+        "seq": 93,
+        "delivery": "LEGAL",
+        "batterId": "AUS5",
+        "bowlerId": "IND8",
+        "batRuns": 4,
+        "extras": 0,
+        "isWicket": false,
+        "score": {
+          "runs": 123,
+          "wickets": 3,
+          "legalBalls": 87
+        },
+        "partnerId": "AUS4",
+        "legalBallsBefore": 86,
+        "completed": 0,
+        "dismissal": null,
+        "extraDetails": {
+          "wides": 0,
+          "noBalls": 0,
+          "byes": 0,
+          "legByes": 0
+        }
+      }
+    ]
+  },
+  "scorecard": {
+    "matchId": "demo",
+    "lastSeq": 93,
+    "gameId": "cmy2jt6720001fw0h6l6t1ub5",
+    "status": "LIVE",
+    "innings": 1,
+    "score": {
+      "runs": 123,
+      "wickets": 3,
+      "legalBalls": 87
+    },
+    "result": null,
+    "periods": [
+      {
+        "runs": 123,
+        "falls": [
+          {
+            "runs": 36,
+            "batterId": "AUS1",
+            "legalBalls": 25
+          },
+          {
+            "runs": 41,
+            "batterId": "AUS3",
+            "legalBalls": 32
+          },
+          {
+            "runs": 86,
+            "batterId": "AUS2",
+            "legalBalls": 68
+          }
+        ],
+        "overs": "14.3",
+        "bowler": 2,
+        "extras": {
+          "byes": 0,
+          "wides": 4,
+          "legByes": 0,
+          "noBalls": 2
+        },
+        "number": 1,
+        "target": null,
+        "teamId": "AUS",
+        "batting": [
+          {
+            "id": "AUS1",
+            "out": {
+              "kind": "CAUGHT",
+              "bowlerId": "IND10"
+            },
+            "name": "Travis Head",
+            "runs": 12,
+            "balls": 8,
+            "fours": 2,
+            "order": 1,
+            "sixes": 0,
+            "skill": "BATTER",
+            "strikeRate": 150
+          },
+          {
+            "id": "AUS2",
+            "out": {
+              "kind": "BOWLED",
+              "bowlerId": "IND11"
+            },
+            "name": "David Warner",
+            "runs": 49,
+            "balls": 41,
+            "fours": 3,
+            "order": 2,
+            "sixes": 2,
+            "skill": "BATTER",
+            "strikeRate": 119.51
+          },
+          {
+            "id": "AUS3",
+            "out": {
+              "kind": "CAUGHT",
+              "bowlerId": "IND11"
+            },
+            "name": "Steve Smith",
+            "runs": 2,
+            "balls": 5,
+            "fours": 0,
+            "order": 3,
+            "sixes": 0,
+            "skill": "BATTER",
+            "strikeRate": 40
+          },
+          {
+            "id": "AUS4",
+            "out": null,
+            "name": "Tim David",
+            "runs": 35,
+            "balls": 25,
+            "fours": 2,
+            "order": 4,
+            "sixes": 1,
+            "skill": "BATTER",
+            "strikeRate": 140
+          },
+          {
+            "id": "AUS5",
+            "out": null,
+            "name": "Josh Inglis",
+            "runs": 19,
+            "balls": 10,
+            "fours": 2,
+            "order": 5,
+            "sixes": 1,
+            "skill": "KEEPER",
+            "strikeRate": 190
+          },
+          {
+            "id": "AUS6",
+            "out": null,
+            "name": "Glenn Maxwell",
+            "runs": 0,
+            "balls": 0,
+            "fours": 0,
+            "order": 6,
+            "sixes": 0,
+            "skill": "ALL_ROUNDER",
+            "strikeRate": 0
+          },
+          {
+            "id": "AUS7",
+            "out": null,
+            "name": "Marcus Stoinis",
+            "runs": 0,
+            "balls": 0,
+            "fours": 0,
+            "order": 7,
+            "sixes": 0,
+            "skill": "ALL_ROUNDER",
+            "strikeRate": 0
+          },
+          {
+            "id": "AUS8",
+            "out": null,
+            "name": "Cameron Green",
+            "runs": 0,
+            "balls": 0,
+            "fours": 0,
+            "order": 8,
+            "sixes": 0,
+            "skill": "ALL_ROUNDER",
+            "strikeRate": 0
+          },
+          {
+            "id": "AUS9",
+            "out": null,
+            "name": "Pat Cummins",
+            "runs": 0,
+            "balls": 0,
+            "fours": 0,
+            "order": 9,
+            "sixes": 0,
+            "skill": "BOWLER",
+            "strikeRate": 0
+          },
+          {
+            "id": "AUS10",
+            "out": null,
+            "name": "Mitchell Starc",
+            "runs": 0,
+            "balls": 0,
+            "fours": 0,
+            "order": 10,
+            "sixes": 0,
+            "skill": "BOWLER",
+            "strikeRate": 0
+          },
+          {
+            "id": "AUS11",
+            "out": null,
+            "name": "Adam Zampa",
+            "runs": 0,
+            "balls": 0,
+            "fours": 0,
+            "order": 11,
+            "sixes": 0,
+            "skill": "BOWLER",
+            "strikeRate": 0
+          }
+        ],
+        "bowling": [
+          {
+            "id": "IND6",
+            "name": "Hardik Pandya",
+            "runs": 26,
+            "overs": "3.0",
+            "skill": "ALL_ROUNDER",
+            "wides": 0,
+            "economy": 8.67,
+            "maidens": 0,
+            "noBalls": 1,
+            "wickets": 0,
+            "legalBalls": 18
+          },
+          {
+            "id": "IND7",
+            "name": "Ravindra Jadeja",
+            "runs": 15,
+            "overs": "3.0",
+            "skill": "ALL_ROUNDER",
+            "wides": 0,
+            "economy": 5,
+            "maidens": 0,
+            "noBalls": 0,
+            "wickets": 0,
+            "legalBalls": 18
+          },
+          {
+            "id": "IND8",
+            "name": "Axar Patel",
+            "runs": 23,
+            "overs": "2.3",
+            "skill": "ALL_ROUNDER",
+            "wides": 0,
+            "economy": 9.2,
+            "maidens": 0,
+            "noBalls": 0,
+            "wickets": 0,
+            "legalBalls": 15
+          },
+          {
+            "id": "IND9",
+            "name": "Kuldeep Yadav",
+            "runs": 27,
+            "overs": "2.0",
+            "skill": "BOWLER",
+            "wides": 2,
+            "economy": 13.5,
+            "maidens": 0,
+            "noBalls": 1,
+            "wickets": 0,
+            "legalBalls": 12
+          },
+          {
+            "id": "IND10",
+            "name": "Jasprit Bumrah",
+            "runs": 12,
+            "overs": "2.0",
+            "skill": "BOWLER",
+            "wides": 0,
+            "economy": 6,
+            "maidens": 0,
+            "noBalls": 0,
+            "wickets": 1,
+            "legalBalls": 12
+          },
+          {
+            "id": "IND11",
+            "name": "Arshdeep Singh",
+            "runs": 20,
+            "overs": "2.0",
+            "skill": "BOWLER",
+            "wides": 2,
+            "economy": 10,
+            "maidens": 0,
+            "noBalls": 0,
+            "wickets": 2,
+            "legalBalls": 12
+          }
+        ],
+        "freeHit": false,
+        "partner": 3,
+        "runRate": 8.48,
+        "striker": 4,
+        "wickets": 3,
+        "finished": false,
+        "required": null,
+        "remaining": 33,
+        "summaries": [
+          {
+            "runs": 6,
+            "number": 1,
+            "wickets": 0,
+            "bowlerId": "IND6",
+            "conceded": 6,
+            "legalBalls": 6
+          },
+          {
+            "runs": 7,
+            "number": 2,
+            "wickets": 0,
+            "bowlerId": "IND7",
+            "conceded": 7,
+            "legalBalls": 6
+          },
+          {
+            "runs": 5,
+            "number": 3,
+            "wickets": 0,
+            "bowlerId": "IND8",
+            "conceded": 5,
+            "legalBalls": 6
+          },
+          {
+            "runs": 18,
+            "number": 4,
+            "wickets": 0,
+            "bowlerId": "IND9",
+            "conceded": 18,
+            "legalBalls": 6
+          },
+          {
+            "runs": 5,
+            "number": 5,
+            "wickets": 1,
+            "bowlerId": "IND10",
+            "conceded": 5,
+            "legalBalls": 6
+          },
+          {
+            "runs": 8,
+            "number": 6,
+            "wickets": 1,
+            "bowlerId": "IND11",
+            "conceded": 8,
+            "legalBalls": 6
+          },
+          {
+            "runs": 7,
+            "number": 7,
+            "wickets": 0,
+            "bowlerId": "IND6",
+            "conceded": 7,
+            "legalBalls": 6
+          },
+          {
+            "runs": 1,
+            "number": 8,
+            "wickets": 0,
+            "bowlerId": "IND7",
+            "conceded": 1,
+            "legalBalls": 6
+          },
+          {
+            "runs": 11,
+            "number": 9,
+            "wickets": 0,
+            "bowlerId": "IND8",
+            "conceded": 11,
+            "legalBalls": 6
+          },
+          {
+            "runs": 9,
+            "number": 10,
+            "wickets": 0,
+            "bowlerId": "IND9",
+            "conceded": 9,
+            "legalBalls": 6
+          },
+          {
+            "runs": 7,
+            "number": 11,
+            "wickets": 0,
+            "bowlerId": "IND10",
+            "conceded": 7,
+            "legalBalls": 6
+          },
+          {
+            "runs": 12,
+            "number": 12,
+            "wickets": 1,
+            "bowlerId": "IND11",
+            "conceded": 12,
+            "legalBalls": 6
+          },
+          {
+            "runs": 13,
+            "number": 13,
+            "wickets": 0,
+            "bowlerId": "IND6",
+            "conceded": 13,
+            "legalBalls": 6
+          },
+          {
+            "runs": 7,
+            "number": 14,
+            "wickets": 0,
+            "bowlerId": "IND7",
+            "conceded": 7,
+            "legalBalls": 6
+          },
+          {
+            "runs": 7,
+            "number": 15,
+            "wickets": 0,
+            "bowlerId": "IND8",
+            "conceded": 7,
+            "legalBalls": 3
+          }
+        ],
+        "legalBalls": 87,
+        "partnership": {
+          "runs": 37,
+          "balls": 19
+        },
+        "illegalBalls": 6,
+        "requiredRunRate": null
+      }
+    ]
+  }
+}

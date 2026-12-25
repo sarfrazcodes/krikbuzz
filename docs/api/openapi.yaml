@@ -1,0 +1,880 @@
+openapi: 3.1.0
+info:
+  title: Krikbuzz Live HTTP API
+  version: 2.0.0
+paths:
+  /api/health:
+    get:
+      summary: Check HTTP liveness
+      parameters: []
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    const: ok
+                required:
+                  - status
+              example:
+                status: ok
+        "500":
+          description: Database or internal error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: Internal error
+  /api/ready:
+    get:
+      summary: Check PostgreSQL and Redis
+      parameters: []
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    const: ready
+                required:
+                  - status
+              example:
+                status: ready
+        "500":
+          description: Database or internal error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: Internal error
+  /api/matches:
+    get:
+      summary: List public channels
+      parameters: []
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  matches:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Match"
+                required:
+                  - matches
+              example:
+                matches:
+                  - id: demo
+                    home:
+                      id: IND
+                      name: India
+                    away:
+                      id: AUS
+                      name: Australia
+                    status: LIVE
+                    lastSeq: 1
+                    maxLegalBalls: 120
+                    intervalMs: 2500
+        "500":
+          description: Database or internal error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: Internal error
+  /api/matches/{matchId}:
+    get:
+      summary: Read current or most recently completed game
+      parameters:
+        - name: matchId
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+          example: demo
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Snapshot"
+              example:
+                matchId: demo
+                gameId: g1
+                innings: 1
+                status: LIVE
+                lastSeq: 1
+                score:
+                  runs: 1
+                  wickets: 0
+                  legalBalls: 1
+                result: null
+        "404":
+          description: Unknown match
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: Unknown match
+        "500":
+          description: Database or internal error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: Internal error
+  /api/matches/{matchId}/scorecard:
+    get:
+      summary: Read checkpoint with innings in batting order
+      parameters:
+        - name: matchId
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+          example: demo
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Scorecard"
+              example:
+                matchId: demo
+                gameId: null
+                innings: null
+                status: SCHEDULED
+                lastSeq: 0
+                score: null
+                result: null
+                periods: []
+        "404":
+          description: Unknown match
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: Unknown match
+        "500":
+          description: Database or internal error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: Internal error
+  /api/matches/{matchId}/games:
+    get:
+      summary: List simulated games newest first
+      parameters:
+        - name: matchId
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+          example: demo
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  games:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Game"
+                required:
+                  - games
+              example:
+                games:
+                  - id: g1
+                    status: LIVE
+                    firstSeq: 1
+                    createdAt: 2026-12-25T05:00:00Z
+                    result: null
+        "404":
+          description: Unknown match
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: Unknown match
+        "500":
+          description: Database or internal error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: Internal error
+  /api/matches/{matchId}/balls:
+    get:
+      summary: All committed deliveries after the cursor in ascending sequence
+      parameters:
+        - name: matchId
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+          example: demo
+        - name: since
+          in: query
+          description: Exclusive unsigned decimal integer, defaults to zero
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 9007199254740991
+            default: 0
+          example: 100
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  balls:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Ball"
+                required:
+                  - balls
+              example:
+                balls:
+                  - type: ball
+                    matchId: demo
+                    gameId: g1
+                    innings: 1
+                    seq: 1
+                    delivery: LEGAL
+                    batterId: AUS1
+                    partnerId: AUS2
+                    bowlerId: IND6
+                    batRuns: 1
+                    extras: 0
+                    extraDetails:
+                      wides: 0
+                      noBalls: 0
+                      byes: 0
+                      legByes: 0
+                    completed: 1
+                    isWicket: false
+                    dismissal: null
+                    legalBallsBefore: 0
+                    score:
+                      runs: 1
+                      wickets: 0
+                      legalBalls: 1
+        "400":
+          description: Malformed or repeated cursor
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: Expected a nonnegative integer cursor
+        "404":
+          description: Unknown match
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: Unknown match
+        "500":
+          description: Database or internal error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: Internal error
+components:
+  schemas:
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+          minLength: 1
+      required:
+        - error
+    Team:
+      type: object
+      properties:
+        id:
+          type: string
+          minLength: 1
+        name:
+          type: string
+          minLength: 1
+      required:
+        - id
+        - name
+    Match:
+      type: object
+      properties:
+        id:
+          type: string
+          minLength: 1
+        home:
+          $ref: "#/components/schemas/Team"
+        away:
+          $ref: "#/components/schemas/Team"
+        status:
+          enum:
+            - SCHEDULED
+            - LIVE
+            - FINISHED
+        lastSeq:
+          type: integer
+          minimum: 0
+        maxLegalBalls:
+          type: integer
+          minimum: 1
+        intervalMs:
+          type: integer
+          minimum: 1
+      required:
+        - id
+        - home
+        - away
+        - status
+        - lastSeq
+        - maxLegalBalls
+        - intervalMs
+    Score:
+      type: object
+      properties:
+        runs:
+          type: integer
+          minimum: 0
+        wickets:
+          type: integer
+          minimum: 0
+          maximum: 10
+        legalBalls:
+          type: integer
+          minimum: 0
+          maximum: 120
+      required:
+        - runs
+        - wickets
+        - legalBalls
+    Result:
+      type: object
+      properties:
+        winner:
+          anyOf:
+            - type: string
+              minLength: 1
+            - type: "null"
+        by:
+          enum:
+            - runs
+            - wickets
+            - tie
+        margin:
+          type: integer
+          minimum: 0
+      required:
+        - winner
+        - by
+        - margin
+    Game:
+      type: object
+      properties:
+        id:
+          type: string
+          minLength: 1
+        status:
+          enum:
+            - SCHEDULED
+            - LIVE
+            - FINISHED
+        firstSeq:
+          type: integer
+          minimum: 1
+        createdAt:
+          type: string
+          format: date-time
+        result:
+          anyOf:
+            - $ref: "#/components/schemas/Result"
+            - type: "null"
+      required:
+        - id
+        - status
+        - firstSeq
+        - createdAt
+        - result
+    Extras:
+      type: object
+      properties:
+        wides:
+          type: integer
+          minimum: 0
+        noBalls:
+          type: integer
+          minimum: 0
+        byes:
+          type: integer
+          minimum: 0
+        legByes:
+          type: integer
+          minimum: 0
+      required:
+        - wides
+        - noBalls
+        - byes
+        - legByes
+    Ball:
+      type: object
+      properties:
+        type:
+          const: ball
+        matchId:
+          type: string
+          minLength: 1
+        gameId:
+          type: string
+          minLength: 1
+        innings:
+          enum:
+            - 1
+            - 2
+        seq:
+          type: integer
+          minimum: 1
+        delivery:
+          enum:
+            - LEGAL
+            - WIDE
+            - NO_BALL
+        batterId:
+          type: string
+          minLength: 1
+        partnerId:
+          type: string
+          minLength: 1
+        bowlerId:
+          type: string
+          minLength: 1
+        batRuns:
+          enum:
+            - 0
+            - 1
+            - 2
+            - 3
+            - 4
+            - 6
+        extras:
+          type: integer
+          minimum: 0
+        extraDetails:
+          $ref: "#/components/schemas/Extras"
+        completed:
+          type: integer
+          minimum: 0
+        isWicket:
+          type: boolean
+        dismissal:
+          anyOf:
+            - enum:
+                - CAUGHT
+                - BOWLED
+            - type: "null"
+        legalBallsBefore:
+          type: integer
+          minimum: 0
+        score:
+          $ref: "#/components/schemas/Score"
+      required:
+        - type
+        - matchId
+        - gameId
+        - innings
+        - seq
+        - delivery
+        - batterId
+        - partnerId
+        - bowlerId
+        - batRuns
+        - extras
+        - extraDetails
+        - completed
+        - isWicket
+        - dismissal
+        - legalBallsBefore
+        - score
+    Batter:
+      type: object
+      properties:
+        id:
+          type: string
+          minLength: 1
+        name:
+          type: string
+          minLength: 1
+        skill:
+          type: string
+          minLength: 1
+        order:
+          type: integer
+          minimum: 1
+        runs:
+          type: integer
+          minimum: 0
+        balls:
+          type: integer
+          minimum: 0
+        fours:
+          type: integer
+          minimum: 0
+        sixes:
+          type: integer
+          minimum: 0
+        strikeRate:
+          type: number
+          minimum: 0
+        out:
+          anyOf:
+            - type: object
+              properties:
+                kind:
+                  enum:
+                    - CAUGHT
+                    - BOWLED
+                bowlerId:
+                  type: string
+                  minLength: 1
+              required:
+                - kind
+                - bowlerId
+            - type: "null"
+      required:
+        - id
+        - name
+        - skill
+        - order
+        - runs
+        - balls
+        - fours
+        - sixes
+        - strikeRate
+        - out
+    Bowler:
+      type: object
+      properties:
+        id:
+          type: string
+          minLength: 1
+        name:
+          type: string
+          minLength: 1
+        skill:
+          type: string
+          minLength: 1
+        runs:
+          type: integer
+          minimum: 0
+        legalBalls:
+          type: integer
+          minimum: 0
+        overs:
+          type: string
+          pattern: ^[0-9]+[.][0-5]$
+        wickets:
+          type: integer
+          minimum: 0
+        economy:
+          type: number
+          minimum: 0
+        wides:
+          type: integer
+          minimum: 0
+        noBalls:
+          type: integer
+          minimum: 0
+        maidens:
+          type: integer
+          minimum: 0
+      required:
+        - id
+        - name
+        - skill
+        - runs
+        - legalBalls
+        - overs
+        - wickets
+        - economy
+        - wides
+        - noBalls
+        - maidens
+    Period:
+      type: object
+      properties:
+        number:
+          enum:
+            - 1
+            - 2
+        teamId:
+          type: string
+          minLength: 1
+        target:
+          anyOf:
+            - type: integer
+              minimum: 0
+            - type: "null"
+        runs:
+          type: integer
+          minimum: 0
+        legalBalls:
+          type: integer
+          minimum: 0
+        illegalBalls:
+          type: integer
+          minimum: 0
+        wickets:
+          type: integer
+          minimum: 0
+        extras:
+          $ref: "#/components/schemas/Extras"
+        overs:
+          type: string
+          pattern: ^[0-9]+[.][0-5]$
+        runRate:
+          type: number
+          minimum: 0
+        required:
+          anyOf:
+            - type: integer
+              minimum: 0
+            - type: "null"
+        remaining:
+          type: integer
+          minimum: 0
+        requiredRunRate:
+          anyOf:
+            - type: number
+              minimum: 0
+            - type: "null"
+        batting:
+          type: array
+          items:
+            $ref: "#/components/schemas/Batter"
+          minItems: 11
+          maxItems: 11
+        bowling:
+          type: array
+          items:
+            $ref: "#/components/schemas/Bowler"
+        striker:
+          type: integer
+          minimum: 0
+        partner:
+          type: integer
+          minimum: 0
+        bowler:
+          type: integer
+          minimum: 0
+        freeHit:
+          type: boolean
+        partnership:
+          type: object
+          properties:
+            runs:
+              type: integer
+              minimum: 0
+            balls:
+              type: integer
+              minimum: 0
+          required:
+            - runs
+            - balls
+        falls:
+          type: array
+          items:
+            type: object
+            properties:
+              batterId:
+                type: string
+                minLength: 1
+              runs:
+                type: integer
+                minimum: 0
+              legalBalls:
+                type: integer
+                minimum: 0
+            required:
+              - batterId
+              - runs
+              - legalBalls
+        summaries:
+          type: array
+          items:
+            type: object
+            properties:
+              number:
+                type: integer
+                minimum: 1
+              bowlerId:
+                type: string
+                minLength: 1
+              runs:
+                type: integer
+                minimum: 0
+              conceded:
+                type: integer
+                minimum: 0
+              wickets:
+                type: integer
+                minimum: 0
+              legalBalls:
+                type: integer
+                minimum: 0
+            required:
+              - number
+              - bowlerId
+              - runs
+              - conceded
+              - wickets
+              - legalBalls
+        finished:
+          type: boolean
+      required:
+        - number
+        - teamId
+        - target
+        - runs
+        - legalBalls
+        - illegalBalls
+        - wickets
+        - extras
+        - overs
+        - runRate
+        - required
+        - remaining
+        - requiredRunRate
+        - batting
+        - bowling
+        - striker
+        - partner
+        - bowler
+        - freeHit
+        - partnership
+        - falls
+        - summaries
+        - finished
+    Snapshot:
+      type: object
+      properties:
+        matchId:
+          type: string
+          minLength: 1
+        lastSeq:
+          type: integer
+          minimum: 0
+        gameId:
+          anyOf:
+            - type: string
+              minLength: 1
+            - type: "null"
+        status:
+          enum:
+            - SCHEDULED
+            - LIVE
+            - FINISHED
+        innings:
+          anyOf:
+            - enum:
+                - 1
+                - 2
+            - type: "null"
+        score:
+          anyOf:
+            - $ref: "#/components/schemas/Score"
+            - type: "null"
+        result:
+          anyOf:
+            - $ref: "#/components/schemas/Result"
+            - type: "null"
+      required:
+        - matchId
+        - lastSeq
+        - gameId
+        - status
+        - innings
+        - score
+        - result
+    Scorecard:
+      type: object
+      properties:
+        matchId:
+          type: string
+          minLength: 1
+        lastSeq:
+          type: integer
+          minimum: 0
+        gameId:
+          anyOf:
+            - type: string
+              minLength: 1
+            - type: "null"
+        status:
+          enum:
+            - SCHEDULED
+            - LIVE
+            - FINISHED
+        innings:
+          anyOf:
+            - enum:
+                - 1
+                - 2
+            - type: "null"
+        score:
+          anyOf:
+            - $ref: "#/components/schemas/Score"
+            - type: "null"
+        result:
+          anyOf:
+            - $ref: "#/components/schemas/Result"
+            - type: "null"
+        periods:
+          type: array
+          items:
+            $ref: "#/components/schemas/Period"
+      required:
+        - matchId
+        - lastSeq
+        - gameId
+        - status
+        - innings
+        - score
+        - result
+        - periods
