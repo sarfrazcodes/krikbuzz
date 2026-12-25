@@ -122,7 +122,7 @@ export function attachHub(server: Server, limits: Limits, log: Logger) {
       })
     ).lastSeq;
   let checking = false;
-  const recovery = setInterval(async () => {
+  async function reconcile() {
     if (checking || !peers.size) return;
     checking = true;
     try {
@@ -132,7 +132,8 @@ export function attachHub(server: Server, limits: Limits, log: Logger) {
     } finally {
       checking = false;
     }
-  }, 400);
+  }
+  const recovery = setInterval(reconcile, 400);
   const heartbeat = setInterval(() => {
     for (const p of peers) {
       if (!p.alive || p.socket.readyState !== WebSocket.OPEN)
@@ -185,7 +186,9 @@ export function attachHub(server: Server, limits: Limits, log: Logger) {
     }
   });
   return {
-    notify,
+    notify(seq: number) {
+      if (seq > high) void reconcile();
+    },
     close() {
       closing = true;
       clearInterval(heartbeat);

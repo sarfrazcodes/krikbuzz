@@ -6,14 +6,18 @@ type Redis = ReturnType<typeof createClient>;
 
 // Lock the publisher lane, never the simulation row. Repeated sends after
 // ambiguous ACKs are intentional. No network action occurs in the score writer.
-export async function dispatch(redis: Pick<Redis, "publish">, channel: string) {
+export async function dispatch(
+  redis: { publish(channel: string, message: string): Promise<number> },
+  channel: string,
+  matchId = "demo",
+) {
   return db.$transaction(async (tx) => {
     const [lane] = await tx.$queryRaw<
       { owner: boolean }[]
     >`SELECT pg_try_advisory_xact_lock(28461,1) AS owner`;
     if (!lane.owner) return 0;
     const rows = await tx.outboxEvent.findMany({
-      where: { matchId: "demo", publishedAt: null },
+      where: { matchId, publishedAt: null },
       select: { id: true, eventKey: true, payload: true },
       orderBy: { id: "asc" },
       take: 64,

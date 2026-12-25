@@ -246,3 +246,35 @@ test("full database-backed game, deterministic continuation, post-commit recover
     }),
   );
 }, 120000);
+
+test("ambiguous publish repeats a committed batch and acknowledged keys drain once", async () => {
+  const { dispatch } = await import("./outbox");
+  const id = await channel();
+  await advance(db, id);
+  const batches: string[] = [];
+  const sender = {
+    publish: async (_channel: string, msg: string) => {
+      batches.push(msg);
+      if (batches.length === 1) throw Error("Lost acknowledgement after send");
+      return 1;
+    },
+  };
+  expect(await dispatch(sender, id, id)).toBe(-1);
+  expect(await dispatch(sender, id, id)).toBe(2);
+  expect(await dispatch(sender, id, id)).toBe(0);
+  expect(batches).toEqual([batches[0], batches[0]]);
+  expect(
+    JSON.parse(batches[0]).map((x: { eventKey: string }) => x.eventKey),
+  ).toEqual(["1:match_start", "1:ball"]);
+  const checkpoint = (
+    await api.get("/api/matches/" + id + "/centre").expect(200)
+  ).body;
+  expect(checkpoint.recent[0].seq).toBe(checkpoint.lastSeq);
+  expect(checkpoint).not.toHaveProperty("seed");
+  expect((await api.get("/api/history?before=0").expect(200)).body).toEqual({
+    games: [],
+    next: null,
+  });
+  await api.get("/api/history?before=-1").expect(400);
+  await api.get("/api/history/" + checkpoint.gameId).expect(404);
+});
