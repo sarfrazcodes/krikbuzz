@@ -225,6 +225,9 @@ export function External() {
               .join(" · ")}
           </p>
           <div className="panel details my-5">
+            <div className="row">
+              <span className="phase-pill">{m.phase}</span>
+            </div>
             <FixtureTeams m={m} />
             <p className="verdict">{m.status}</p>
             {m.scores.map((s) => (
@@ -237,6 +240,10 @@ export function External() {
               </div>
             ))}
             <ProviderState data={d} />
+            <p className="muted mt-2">
+              Ball-by-ball commentary is not generated from external snapshot
+              data.
+            </p>
           </div>
         </>
       )}
@@ -255,7 +262,10 @@ export function Home() {
     const timer = setInterval(() => setNow(Date.now()), 30000);
     return () => clearInterval(timer);
   }, []);
-  const day = new Date(now + offset * 86400000);
+  const [calendar, setCalendar] = useState("");
+  const day = calendar
+    ? new Date(calendar + "T00:00:00+05:30")
+    : new Date(now + offset * 86400000);
   const q = useQuery({
     queryKey: ["directory"],
     queryFn: () => get<Discovery>("discovery/matches"),
@@ -263,6 +273,8 @@ export function Home() {
     staleTime: 60000,
   });
   const d = q.data;
+  const availableDates =
+    d?.matches.map((m) => dayKey(new Date(m.start))).sort() ?? [];
   const selected =
     d?.matches
       .filter(
@@ -279,10 +291,25 @@ export function Home() {
       <div className="page-title">
         <div>
           <h1>
-            {["Yesterday’s", "Today’s", "Tomorrow’s"][offset + 1]} Matches
+            {calendar
+              ? "Scheduled"
+              : ["Yesterday’s", "Today’s", "Tomorrow’s"][offset + 1]}{" "}
+            Matches
           </h1>
           <div className="day">
-            <CalendarDays size={15} />
+            {availableDates.length ? (
+              <input
+                type="date"
+                className="schedule-date"
+                aria-label="Schedule date in India"
+                min={availableDates[0]}
+                max={availableDates.at(-1)}
+                value={dayKey(day)}
+                onChange={(e) => setCalendar(e.target.value)}
+              />
+            ) : (
+              <CalendarDays size={15} />
+            )}
             {day.toLocaleDateString("en-IN", {
               timeZone: "Asia/Kolkata",
               weekday: "long",
@@ -293,14 +320,17 @@ export function Home() {
             · IST
           </div>
         </div>
-        <div className="dates">
+        <div className="dates" role="group" aria-label="Date range">
           {["Yesterday", "Today", "Tomorrow"].map((v, i) => (
             <button
               key={v}
-              aria-pressed={offset === i - 1}
-              onClick={() => select(i - 1)}
+              aria-pressed={!calendar && offset === i - 1}
+              onClick={() => {
+                setCalendar("");
+                select(i - 1);
+              }}
             >
-              {offset === i - 1 && <motion.span layoutId="day" />}
+              {!calendar && offset === i - 1 && <motion.span layoutId="day" />}
               <b>{v}</b>
             </button>
           ))}
@@ -311,7 +341,7 @@ export function Home() {
         <section className="directory">
           <div className="section-head">
             <h2>Match schedule</h2>
-            <div className="filters">
+            <div className="filters" role="group" aria-label="Match status">
               {filters.map((v) => (
                 <button
                   key={v}

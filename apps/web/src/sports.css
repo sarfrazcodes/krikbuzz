@@ -135,8 +135,27 @@ td small {
   border-left: 1px solid #ffffff44;
   padding-left: 11px;
 }
-.sports .ground h1 {
+.sports .ground .situation {
+  width: 100%;
+  text-align: center;
+  color: var(--color-accent);
+  font-weight: 620;
+  letter-spacing: -0.025em;
+  padding-bottom: 15px;
+  font-size: clamp(14px, 4.3vw, 20px);
   text-shadow: 0 1px 6px #000;
+}
+@media (min-width: 600px) {
+  .sports .ground .situation {
+    padding-bottom: 20px;
+  }
+}
+.phase-pill {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.9px;
+  font-weight: 650;
+  color: var(--color-accent);
 }
 .waiting {
   font: 700 44px/1.8 var(--font-display);
@@ -389,7 +408,7 @@ td small {
   .sports .teams {
     padding: 50px 4% 6px;
   }
-  .sports .ground h1 {
+  .sports .ground .situation {
     position: static;
   }
   .result-grid {
@@ -542,4 +561,24 @@ td small {
       center,
       center 18%;
   }
+}
+.schedule-date {
+  color-scheme: dark;
+  position: relative;
+  min-height: 30px;
+  width: 28px;
+  color: transparent;
+  background: transparent;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.schedule-date::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  box-sizing: border-box;
+  padding: 4px;
+  cursor: pointer;
 }

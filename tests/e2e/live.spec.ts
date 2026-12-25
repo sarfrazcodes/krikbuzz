@@ -137,6 +137,7 @@ test("cached external details, date filtering and reduced motion", async ({
   );
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
+  await expect(page.getByLabel("Schedule date in India")).toBeVisible();
   await page.getByRole("button", { name: "Upcoming" }).click();
   await expect(page.getByText(/No upcoming/)).toBeVisible();
   await page.getByRole("button", { name: "Completed" }).click();

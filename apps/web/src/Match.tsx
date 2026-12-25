@@ -96,7 +96,15 @@ export function Board({ featured = false }: { featured?: boolean }) {
                 )}
               </div>
             </div>
-            <h1 aria-live="polite">{situation(c)}</h1>
+            {featured ? (
+              <p className="situation" aria-live="polite">
+                {situation(c)}
+              </p>
+            ) : (
+              <h1 className="situation" aria-live="polite">
+                {situation(c)}
+              </h1>
+            )}
           </>
         ) : (
           <div className="placeholder">
@@ -159,11 +167,14 @@ function Bats({ s, full = false }: { s: Period; full?: boolean }) {
           full || i === s.striker || i === s.partner ? (
             <tr key={p.id}>
               <td>
-                {p.name}{" "}
+                {p.name}
                 {!s.finished && i === s.striker && (
-                  <motion.span layoutId="bat" className="inline-block">
-                    <Bat />
-                  </motion.span>
+                  <>
+                    {"\u00A0"}
+                    <motion.span layoutId="bat" className="inline-block">
+                      <Bat />
+                    </motion.span>
+                  </>
                 )}
                 {full && (
                   <small>
@@ -419,7 +430,7 @@ export function Match() {
                 <span>{status} · Simulation</span>
               </motion.div>
             )}
-            <nav>
+            <nav aria-label="Match view">
               {["Live", "Scorecard"].map((v, i) => (
                 <button
                   key={v}
