@@ -1,3 +1,4 @@
+import { registerDiscovery, type CricketDataProvider } from "./discovery";
 import { registerReads } from "./reads";
 import { randomUUID } from "node:crypto";
 import cors from "cors";
@@ -21,6 +22,20 @@ export const environment = z.object({
     .default(262144),
   WS_HEARTBEAT_MS: z.coerce.number().int().min(1000).max(60000).default(15000),
   WS_PAGE: z.coerce.number().int().min(1).max(128).default(48),
+  CRICKET_PROVIDER: z.literal("cricapi").default("cricapi"),
+  CRICKET_API_KEY: z.string().trim().optional(),
+  CRICKET_REFRESH_INTERVAL_SECONDS: z.coerce
+    .number()
+    .int()
+    .min(60)
+    .max(86400)
+    .default(1200),
+  CRICKET_DAILY_REQUEST_BUDGET: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(100000)
+    .default(100),
   PORT: z.coerce.number().int().min(1).max(65535).default(4000),
   DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
   REDIS_URL: z.url({ protocol: /^rediss?$/ }),
@@ -31,7 +46,11 @@ export const environment = z.object({
 export const logger = pino({
   redact: ["req.headers.authorization", "req.headers.cookie"],
 });
-export function createApp(origin: string, ping: () => Promise<string>) {
+export function createApp(
+  origin: string,
+  ping: () => Promise<string>,
+  provider?: CricketDataProvider,
+) {
   const app = express();
   app.disable("x-powered-by");
   app.use(
@@ -63,6 +82,7 @@ export function createApp(origin: string, ping: () => Promise<string>) {
     res.json(matches.parse({ matches: rows }));
   });
   registerReads(app);
+  registerDiscovery(app, provider);
   app.use((_, res) => res.status(404).json({ error: "Route not found" }));
   const errors: ErrorRequestHandler = (err, req, res, next) => {
     if (res.headersSent) return next(err);

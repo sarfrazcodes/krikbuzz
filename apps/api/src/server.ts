@@ -1,3 +1,4 @@
+import { cricketData } from "./discovery";
 import { startScheduler } from "./scheduler";
 import { createServer } from "node:http";
 import { createClient } from "redis";
@@ -17,7 +18,9 @@ if (!config.success) {
 const { PORT, WEB_ORIGIN, REDIS_URL } = config.data;
 const redis = createClient({ url: REDIS_URL, disableOfflineQueue: true });
 redis.on("error", () => logger.warn("Redis connection unavailable"));
-const server = createServer(createApp(WEB_ORIGIN, () => redis.ping()));
+const server = createServer(
+  createApp(WEB_ORIGIN, () => redis.ping(), cricketData(redis, config.data)),
+);
 const hub = attachHub(server, config.data, logger);
 const stopPublishing = publication(
   redis,

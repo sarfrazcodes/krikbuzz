@@ -86,3 +86,21 @@ export type Snapshot = {
   result: MatchResult | null;
 };
 export type Scorecard = Snapshot & { periods: InningsState[] };
+export type Fixture = {
+  id: string;
+  name: string;
+  teams: { name: string; code: string | null }[];
+  competition: string | null;
+  venue: string | null;
+  start: string;
+  format: string | null;
+  status: string;
+  phase: "Live" | "Completed" | "Upcoming" | "Unknown";
+  scores: { inning: string; r: number; w: number | null; o: string | null }[];
+};
+export type Discovery = {
+  matches: Fixture[];
+  updatedAt: string | null;
+  source: "network" | "cached" | "stale" | "unavailable";
+  issue: "quota" | "disabled" | "unavailable" | null;
+};
