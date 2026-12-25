@@ -71,7 +71,8 @@
         "docs/testing/multi-instance-results.json",
         "docs/testing/load-results.json",
         "docs/testing/load-test-report.md",
-        "docs/testing/workspace-rerun.json"
+        "docs/testing/workspace-rerun.json",
+        "docs/testing/verification.json"
       ],
       "limitations": "Loopback only. The original 50-client maxima were 119 and 111 ms. The second load capture measured 127 and 129 ms on one and two hubs. AWS latency is unmeasured."
     },

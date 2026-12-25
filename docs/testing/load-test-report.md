@@ -68,3 +68,17 @@ The [second local capture](workspace-rerun.json) uses the same harness on the re
 The 10-client window crossed a game boundary. The last row is the independent two-process run. The highest latency in this capture was 145 ms at 10 clients. In both 50-client load windows it was at most 129 ms.
 
 The recovery check disconnected after 2602 for 20 seconds. Replay was cut after 2603, resumed on the second hub and reached 2758 in 263 ms including both connections. With Redis offline after 2760, the client still received 2766 before the next scheduled delivery. Restart and catch-up yielded 168 ordered deliveries checked against PostgreSQL. The stalled socket disconnected and pending publication drained to zero. The separate worker process check resumed from 2573 and persisted every sequence from 2568 to 2577.
+
+## Full verification run at 013ec37
+
+[Local measurements from the verification pipeline](verification.json) include a single-hub window from sequence 3909 to 4008 and a two-hub window from 4133 to 4232. Both crossed game boundaries. The native clients connected before measurement. No messages were missing, duplicated or out of order, and no connection failed.
+
+| Clients | Hubs | Expected | Actual | Mean ms | P50 | P95 | P99 | Max ms | Peak server MiB | CPU ms |
+| ------- | ---- | -------- | ------ | ------- | --- | --- | --- | ------ | --------------- | ------ |
+| 1       | 1    | 100      | 100    | 76.30   | 79  | 127 | 135 | 144    | 173.96          | 5707   |
+| 10      | 1    | 1000     | 1000   | 73.52   | 70  | 122 | 130 | 134    | 175.34          | 5013   |
+| 50      | 1    | 5000     | 5000   | 67.08   | 68  | 110 | 124 | 126    | 180.96          | 4106   |
+| 100     | 1    | 10000    | 10000  | 70.91   | 73  | 111 | 118 | 123    | 236.71          | 4209   |
+| 50      | 2    | 5000     | 5000   | 60.82   | 61  | 105 | 112 | 114    | 408.12          | 5180   |
+
+The 20-second disconnect left the client at 3504. It resumed, disconnected again after applying 3505 and caught up through 3651 in 239 ms from the first reconnect attempt. The harness then stopped Redis after 3652, held the next deadline at 3658 and verified the client received 3658 during the pause. It restarted the second backend and compared 158 ordered deliveries with PostgreSQL. The paused client disconnected and the outbox drained.

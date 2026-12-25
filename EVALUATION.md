@@ -46,7 +46,11 @@ flowchart LR
 | AWS deployment preparation                         | IMPLEMENTED (config) | `infra/aws/nginx.conf`, `infra/aws/spa.js`, `docs/deployment/aws-architecture.md`                             | `pnpm lint`, `pnpm docs:check`                               | [aws-architecture.md](docs/deployment/aws-architecture.md)                                                            |
 | Auth, predictions, chat, AI, bonus features        | NOT STARTED          | Planned schemas in `packages/database/prisma/schema.prisma` and `packages/shared/src/index.ts`                | Future phases                                                | [ROADMAP.md](docs/ROADMAP.md)                                                                                         |
 
-## Expected observations
+## Verification evidence
+
+The [full verification run](docs/testing/verification.json) at `013ec37` delivered all 5,000 messages in each 50-client test across a game boundary. Single-hub P95, P99 and maximum were 110, 124 and 126 ms. Across two hubs they were 105, 112 and 114 ms. These local measurements include transaction time. [The report](docs/testing/load-test-report.md) preserves earlier runs and describes the clock and resource measurements.
+
+## Expected observations and initial measurements
 
 - `pnpm run doctor`: checks Node 24, Chromium, `.env`, Redis `PING`, PostgreSQL migration/seed, and Docker or `REDIS_SERVER_BIN`.
 - `pnpm test`: 12 Vitest files / 36 tests pass against an isolated `*_test` database (never touches the user's running `demo` channel).

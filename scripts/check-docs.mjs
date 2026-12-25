@@ -164,6 +164,9 @@ for (const uri of [
   assert.equal(rewrite({ request: { uri } }).uri, uri, uri);
 }
 // A saved benchmark must agree with its window, participant count and reported gate.
+const verification = JSON.parse(
+  readFileSync("docs/testing/verification.json", "utf8"),
+);
 const rerun = JSON.parse(
   readFileSync("docs/testing/workspace-rerun.json", "utf8"),
 );
@@ -171,7 +174,11 @@ for (const run of ["ws", "load", "multi-instance"]) {
   const original = JSON.parse(
     readFileSync("docs/testing/" + run + "-results.json", "utf8"),
   );
-  for (const rows of [original, rerun[run]]) {
+  for (const rows of [
+    original,
+    rerun[run],
+    ...(run === "multi-instance" ? [] : [verification[run]]),
+  ]) {
     assert.deepEqual(
       rows.map((r) => [r.clients, r.instances]),
       run === "ws"
@@ -207,6 +214,7 @@ for (const run of ["ws", "load", "multi-instance"]) {
 }
 for (const [recovery] of [
   rerun.recovery,
+  verification.recovery,
   JSON.parse(readFileSync("docs/testing/recovery-results.json", "utf8")),
 ]) {
   assert(
