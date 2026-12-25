@@ -156,6 +156,10 @@ export function cricketData(
         return fallback("unavailable");
       }
       try {
+        // Another instance may have populated the cache between our GET and SET NX.
+        const latest = await redis.get(cache);
+        if (latest && latest !== parsed)
+          return { ...JSON.parse(latest), source: "cached" };
         const results = await Promise.allSettled(
           id
             ? [request("match_info", id)]
