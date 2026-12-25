@@ -12,6 +12,15 @@ export const environment = z.object({
   DELIVERY_MS: z.coerce.number().int().min(100).max(3000).default(2500),
   INNINGS_DELAY_MS: z.coerce.number().int().min(100).max(3000).optional(),
   GAME_DELAY_MS: z.coerce.number().int().min(100).max(3000).optional(),
+  WS_CLIENTS: z.coerce.number().int().min(1).max(20000).default(1000),
+  WS_BUFFER_BYTES: z.coerce
+    .number()
+    .int()
+    .min(512)
+    .max(4194304)
+    .default(262144),
+  WS_HEARTBEAT_MS: z.coerce.number().int().min(1000).max(60000).default(15000),
+  WS_PAGE: z.coerce.number().int().min(1).max(128).default(48),
   PORT: z.coerce.number().int().min(1).max(65535).default(4000),
   DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
   REDIS_URL: z.url({ protocol: /^rediss?$/ }),

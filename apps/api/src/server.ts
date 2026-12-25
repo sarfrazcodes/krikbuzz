@@ -1,7 +1,8 @@
 import { startScheduler } from "./scheduler";
 import { createServer } from "node:http";
 import { createClient } from "redis";
-import { WebSocketServer } from "ws";
+import { attachHub } from "./hub";
+import { publication } from "./outbox";
 import { db } from "@kb/database";
 import { createApp, environment, logger } from "./app";
 
@@ -17,12 +18,13 @@ const { PORT, WEB_ORIGIN, REDIS_URL } = config.data;
 const redis = createClient({ url: REDIS_URL, disableOfflineQueue: true });
 redis.on("error", () => logger.warn("Redis connection unavailable"));
 const server = createServer(createApp(WEB_ORIGIN, () => redis.ping()));
-const hub = new WebSocketServer({ noServer: true });
-server.on("upgrade", (req, socket) => {
-  const status =
-    req.url?.split("?")[0] === "/ws" ? "501 Not Implemented" : "404 Not Found";
-  socket.end("HTTP/1.1 " + status + "\r\nConnection: close\r\n\r\n");
-});
+const hub = attachHub(server, config.data, logger);
+const stopPublishing = publication(
+  redis,
+  "krikbuzz:" + new URL(config.data.DATABASE_URL).pathname + ":demo",
+  logger,
+  hub.notify,
+);
 let stopScheduler: (() => Promise<void>) | undefined;
 let stopping = false;
 function stop() {
@@ -30,7 +32,7 @@ function stop() {
   stopping = true;
   setTimeout(() => process.exit(1), 10000).unref();
   hub.close();
-  const drained = stopScheduler?.();
+  const drained = Promise.all([stopScheduler?.(), stopPublishing()]);
   server.close(async () => {
     await drained;
     if (redis.isOpen) redis.destroy();
