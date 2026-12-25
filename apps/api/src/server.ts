@@ -1,3 +1,4 @@
+import { startScheduler } from "./scheduler";
 import { createServer } from "node:http";
 import { createClient } from "redis";
 import { WebSocketServer } from "ws";
@@ -22,13 +23,16 @@ server.on("upgrade", (req, socket) => {
     req.url?.split("?")[0] === "/ws" ? "501 Not Implemented" : "404 Not Found";
   socket.end("HTTP/1.1 " + status + "\r\nConnection: close\r\n\r\n");
 });
+let stopScheduler: (() => Promise<void>) | undefined;
 let stopping = false;
 function stop() {
   if (stopping) return;
   stopping = true;
   setTimeout(() => process.exit(1), 10000).unref();
   hub.close();
+  const drained = stopScheduler?.();
   server.close(async () => {
+    await drained;
     if (redis.isOpen) redis.destroy();
     await db.$disconnect();
     logger.info("Stopped");
@@ -42,4 +46,15 @@ server.on("error", () => {
   stop();
 });
 void redis.connect().catch(() => logger.warn("Redis disconnected"));
-server.listen(PORT, () => logger.info({ port: PORT }, "Listening"));
+server.listen(PORT, () => {
+  logger.info({ port: PORT }, "Listening");
+  const { DELIVERY_MS, INNINGS_DELAY_MS, GAME_DELAY_MS } = config.data;
+  stopScheduler = startScheduler(
+    {
+      delivery: DELIVERY_MS,
+      innings: INNINGS_DELAY_MS ?? DELIVERY_MS,
+      game: GAME_DELAY_MS ?? DELIVERY_MS,
+    },
+    logger,
+  );
+});

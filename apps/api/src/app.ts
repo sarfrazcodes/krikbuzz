@@ -1,3 +1,4 @@
+import { registerReads } from "./reads";
 import { randomUUID } from "node:crypto";
 import cors from "cors";
 import express, { type ErrorRequestHandler } from "express";
@@ -8,6 +9,9 @@ import { db } from "@kb/database";
 import { matches } from "@kb/shared";
 
 export const environment = z.object({
+  DELIVERY_MS: z.coerce.number().int().min(100).max(3000).default(2500),
+  INNINGS_DELAY_MS: z.coerce.number().int().min(100).max(3000).optional(),
+  GAME_DELAY_MS: z.coerce.number().int().min(100).max(3000).optional(),
   PORT: z.coerce.number().int().min(1).max(65535).default(4000),
   DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
   REDIS_URL: z.url({ protocol: /^rediss?$/ }),
@@ -49,6 +53,7 @@ export function createApp(origin: string, ping: () => Promise<string>) {
     });
     res.json(matches.parse({ matches: rows }));
   });
+  registerReads(app);
   app.use((_, res) => res.status(404).json({ error: "Route not found" }));
   const errors: ErrorRequestHandler = (err, req, res, next) => {
     if (res.headersSent) return next(err);
