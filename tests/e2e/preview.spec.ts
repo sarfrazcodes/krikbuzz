@@ -10,7 +10,7 @@ for (const [width, height] of [
 ]) {
   test("layout " + width, async ({ page }) => {
     await page.setViewportSize({ width, height });
-    await page.goto("/");
+    await page.goto("/preview");
     await expect(
       page.getByRole("heading", { name: "India need 27 runs from 22 balls" }),
     ).toBeVisible();
@@ -40,7 +40,7 @@ for (const [width, height] of [
   });
 }
 test("delivery preview, replay and sticky strip", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/preview");
   await page.getByRole("button", { name: "Preview", exact: true }).click();
   const controls = page.getByRole("region", { name: "Event controls" });
   const deliver = (name: string) =>
@@ -71,7 +71,7 @@ test("delivery preview, replay and sticky strip", async ({ page }) => {
 });
 test("reduced motion skips effects and rolling digits", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/");
+  await page.goto("/preview");
   await page.getByRole("button", { name: "Preview", exact: true }).click();
   await page.getByRole("button", { name: "6", exact: true }).click();
   await expect(page.locator(".big").first()).toContainText("162/4");
@@ -79,7 +79,7 @@ test("reduced motion skips effects and rolling digits", async ({ page }) => {
 });
 test("prediction plays through lock and result", async ({ page }) => {
   await page.clock.install();
-  await page.goto("/");
+  await page.goto("/preview");
   await page.locator(".choices button").nth(1).click();
   await page.getByText("Play prediction preview").click();
   await page.clock.fastForward(10500);
@@ -89,7 +89,7 @@ test("prediction plays through lock and result", async ({ page }) => {
 });
 test("schedule and assistant dialogs work on mobile", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 });
-  await page.goto("/");
+  await page.goto("/preview");
   await page.getByLabel("Select match").click();
   await expect(page.getByRole("dialog")).toContainText("demo");
   await page.keyboard.press("Escape");

@@ -5,6 +5,7 @@ import { loadEnv } from "vite";
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, "../../", "");
   return {
+    envDir: "../../",
     plugins: [react(), tailwind()],
     server: {
       port: 5173,
