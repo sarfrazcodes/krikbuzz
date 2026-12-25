@@ -9,7 +9,7 @@ Because no custom domain is owned for this project, the design uses CloudFront's
 ```mermaid
 flowchart LR
   User[Browser / WS client] -->|HTTPS / WSS| CF[CloudFront default domain]
-  CF -->|"Default, /assets/* (SPA Function)"| S3[(Private S3 bucket via OAC)]
+  CF -->|"Default and /assets/*"| S3[(Private S3 bucket via OAC)]
   CF -->|"/api/* (no cache)"| VPCO[CloudFront VPC Origin]
   CF -->|"/ws (no cache, upgrade headers)"| VPCO
   VPCO -->|SG-restricted HTTP:80| Nginx[Nginx reverse proxy on private EC2]
@@ -21,20 +21,27 @@ flowchart LR
 
 ## Same-origin routing
 
-| Path pattern | Origin / Behavior                                                     | Cache policy                                                     |
-| ------------ | --------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| `/`          | Private S3 bucket via Origin Access Control (OAC) + `spa.js`          | Optimized static caching                                         |
-| `/assets/*`  | Private S3 bucket via OAC (hashed Vite bundles)                       | Immutable long TTL                                               |
-| `/api/*`     | EC2 VPC Origin -> Nginx -> `127.0.0.1:4000`                           | Caching disabled, all query/headers forwarded                    |
-| `/ws`        | EC2 VPC Origin -> Nginx -> `127.0.0.1:4000` (with `matchId`, `since`) | Caching disabled, forward `Upgrade`, `Connection`, query strings |
+| Path pattern | Origin / Behavior                                                     | Cache policy                                          |
+| ------------ | --------------------------------------------------------------------- | ----------------------------------------------------- |
+| `/`          | Private S3 bucket via Origin Access Control (OAC) + `spa.js`          | Optimized static caching                              |
+| `/assets/*`  | Private S3 bucket via OAC (hashed Vite bundles)                       | Immutable long TTL                                    |
+| `/api/*`     | EC2 VPC Origin -> Nginx -> `127.0.0.1:4000`                           | Caching disabled, all query/headers forwarded         |
+| `/ws`        | EC2 VPC Origin -> Nginx -> `127.0.0.1:4000` (with `matchId`, `since`) | Caching disabled, WebSocket handshake and all queries |
 
 SPA deep-link rewriting uses [infra/aws/spa.js](../../infra/aws/spa.js) (CloudFront Functions runtime 2.0, viewer-request on the **default S3 behavior only**). It rewrites only `/`, `/matches/demo`, `/matches/external/:id`, `/history`, and `/history/:gameId` to `/index.html`, ensuring API errors and missing assets never turn into HTML.
+
+## CloudFront configuration checks
+
+- Use the S3 REST origin, block public access and sign every request with [origin access control](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-s3.html). Allow only the CloudFront service principal to read objects with the distribution ARN as the source condition. Keep missing paths and API errors out of any global SPA error rewrite.
+- Require HTTPS for dynamic requests. Set both dynamic behaviors to CachingDisabled and forward all viewer query strings. Use an origin request policy forwarding all viewer headers except Host, including the [WebSocket handshake fields](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/distribution-working-with.websockets.html) such as `Sec-WebSocket-Key`, `Sec-WebSocket-Version`, `Sec-WebSocket-Protocol` and `Sec-WebSocket-Extensions`. Use HTTP/1.1 to Nginx. Check for a 101 response with a nonzero cursor and confirm the first ball is the next sequence.
+- AWS supports [WebSockets through VPC origins](https://aws.amazon.com/about-aws/whats-new/2026/05/amazon-cloudfront-websockets-vpc-origins/). Check [regional and subnet prerequisites](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-vpc-origins.html). Plan outbound HTTPS for the optional cricket provider and service endpoints or NAT for secrets and logging. Keep the EC2 instance private.
+- The local documentation checker tests the SPA function with positive and negative paths. On the target host, install the Nginx include inside the HTTP context, remove any conflicting default listener, run `nginx -t` and smoke-test the upgrade, nested routes and JSON errors. This host has no Nginx executable.
 
 ## Origin transport and access control
 
 - Do **not** assume a public EC2 DNS hostname provides a valid TLS certificate.
 - Place EC2 in a private subnet behind a **CloudFront VPC Origin** (or restrict ingress strictly to the CloudFront managed prefix list / VPC origin service security group). Only port `80` from the CloudFront VPC origin security group should reach Nginx; block all direct public internet access to ports `80`, `4000`, `5432`, and `6379`.
-- Alternatively, if using a public EC2 origin without a custom domain, you must avoid sending unencrypted production secrets/traffic over the public internet; VPC Origin keeps CloudFront-to-EC2 traffic inside the AWS backbone.
+- The proposed initial private HTTP hop is unencrypted. It is scoped to public read-only data. Before sending credentials or tokens, require HTTPS to the origin with a trusted certificate matching the origin name and validate the [CloudFront TLS requirements](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/using-https-cloudfront-to-custom-origin.html).
 - Nginx configuration in [infra/aws/nginx.conf](../../infra/aws/nginx.conf) handles `Upgrade` / `Connection` mapping, disables buffering and caching, sets `Cache-Control: no-store`, sets `proxy_read_timeout 180s` and `proxy_send_timeout 180s` on `= /ws` (well above the `15 s` heartbeat), forwards `X-Forwarded-Proto: https` and `X-Forwarded-For`, and returns `404` for `/`.
 
 ## Frontend origin configuration

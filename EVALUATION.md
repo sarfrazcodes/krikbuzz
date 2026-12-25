@@ -54,6 +54,8 @@ flowchart LR
 - `pnpm test:recovery`: 20 s disconnect + mid-replay cut caught up in `204 ms`; Redis outage reconciled final ball from PostgreSQL; backend restart resumed cleanly; slow consumer closed; outbox drained.
 - `pnpm docs:check`: validates OpenAPI 3.1 examples, `manifest.json` file paths, Mermaid diagrams, relative links, Compose/CI YAML, and `infra/aws/` files.
 
+A [second local run](docs/testing/workspace-rerun.json) after the directory change delivered 5,000 of 5,000 messages in both 50-client load windows. Maximum times were 127 ms on one hub and 129 ms across two. [Compare both runs and recovery timings](docs/testing/load-test-report.md).
+
 ## Known limitations and remaining work
 
 - No live `CRICKET_API_KEY` is configured (real provider verification pending credentials).

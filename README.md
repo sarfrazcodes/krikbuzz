@@ -78,6 +78,7 @@ pnpm infra:up
 pnpm db:generate
 pnpm db:migrate
 pnpm db:seed
+pnpm exec playwright install chromium
 pnpm run doctor
 pnpm dev
 ```
@@ -118,9 +119,13 @@ curl -fsS http://localhost:4000/api/discovery/matches
 
 ```sh
 node --input-type=module <<'JS'
-import { WebSocket } from "ws";
-const ws = new WebSocket("ws://127.0.0.1:4000/ws?matchId=demo&since=100");
-ws.on("message", (buf) => console.log(buf.toString()));
+const { lastSeq } = await (await fetch("http://127.0.0.1:4000/api/matches/demo")).json();
+const since = Math.max(0, lastSeq - 3);
+const ws = new WebSocket(`ws://127.0.0.1:4000/ws?matchId=demo&since=${since}`);
+ws.onmessage = ({ data }) => {
+  const m = JSON.parse(data);
+  if (m.type === "ball") console.log(m.seq, m.delivery, m.score, m.replay ? "replay" : "live");
+};
 setTimeout(() => ws.close(), 6000);
 JS
 ```
@@ -158,6 +163,8 @@ All measurements ran on local loopback against compiled Node.js 24 servers, Post
 | 50 across 2 hubs     | 50      | 2    | 5000     | 5000     | 0       | 0     | 0     | 101      | 107      | 111      | 400.61         |
 
 Reconnect recovery: 20 s disconnect (`1808` -> `1944`) + mid-replay cut caught up in **`204 ms`**, Redis outage recovered from PostgreSQL with no next ball, backend restart resumed cleanly, slow consumer disconnected, and outbox drained. Full details in [docs/testing/load-test-report.md](docs/testing/load-test-report.md) and [docs/testing/recovery-tests.md](docs/testing/recovery-tests.md).
+
+A [second local run](docs/testing/workspace-rerun.json) after the directory change delivered 5,000 of 5,000 messages in both 50-client load windows. Maximum times were 127 ms on one hub and 129 ms across two. [Compare both runs and recovery timings](docs/testing/load-test-report.md).
 
 ## Tech stack
 

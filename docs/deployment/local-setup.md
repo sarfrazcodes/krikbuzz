@@ -19,6 +19,7 @@ pnpm infra:up
 pnpm db:generate
 pnpm db:migrate
 pnpm db:seed
+pnpm exec playwright install chromium
 pnpm run doctor
 pnpm dev
 ```

@@ -17,7 +17,7 @@ Machine-readable outputs:
 - Every received `ball` payload is deeply compared (`assert.deepEqual`) against the authoritative PostgreSQL `Ball.event` row.
 - **Latency definition**: `clientReceivedAtMs - Ball.createdAtMs`. Both processes share the host clock. Because PostgreSQL sets `Ball.createdAt` at transaction start (`CURRENT_TIMESTAMP`), this figure **includes** transaction commit time, outbox polling delay (up to `80 ms`), Redis Pub/Sub wakeup, outbox replay read, JSON serialization, and loopback WebSocket write. It is therefore a conservative upper bound on post-commit broadcast latency. The harness asserts `times[0] >= 0` (no negative clock skew).
 - **Separate replay measurement**: Historical catch-up duration (`recoveryMs`) is reported separately in [recovery-results.json](recovery-results.json) and excluded from live broadcast latency.
-- **Completeness gate**: A single continuously connected client missing even one committed delivery, receiving a duplicate or out-of-order delivery, failing to stay connected, or exceeding `1000 ms` max latency fails the test.
+- **Completeness gate**: A single continuously connected client missing even one committed delivery, receiving a duplicate or out-of-order delivery, failing to stay connected, or reaching or exceeding `1000 ms` max latency fails the test.
 
 ## Measured results (local loopback, 2026-12-25)
 
@@ -47,7 +47,24 @@ From [recovery-results.json](recovery-results.json):
 ## Observations
 
 - Across `26,108` total live delivery assertions (1, 10, 50, 100, and dual 50-client runs), **0** messages were missing, duplicated, out of order, or dropped.
-- Maximum observed live delivery latency across all runs was **`120 ms`** (1-client run) and **`119 ms`** at 50 clients (1 hub) / **`111 ms`** at 50 clients (2 hubs) — roughly **8× below** the 1,000 ms acceptance target locally.
-- The ~60 ms mean latency is dominated by the `80 ms` outbox publisher polling interval plus transaction commit time, which explains why 1, 10, 50, and 100 clients exhibit nearly identical latency profiles.
-- Memory scaling stayed flat (~174 MiB at 1 client -> ~193 MiB at 50 clients -> ~238 MiB at 100 clients on 1 instance).
+- Maximum observed live delivery latency across the original runs was **`120 ms`** (1-client run) and **`119 ms`** at 50 clients (1 hub) / **`111 ms`** at 50 clients (2 hubs) — roughly **8× below** the 1,000 ms acceptance target locally.
+- The means include transaction time and polling delay. The harness does not attribute the measured time to individual stages.
+- Sampled peak server RSS rose from about 174 MiB for one client to 193 MiB for 50 and 238 MiB for 100. One process serves successive windows, so these differences also include heap growth and collection timing. CPU is cumulative user plus system time across the server processes. These figures exclude the load generator, PostgreSQL and Redis.
 - Deployed AWS latency (including TLS termination, CloudFront VPC Origin, Nginx, RDS network round-trip, and WAN jitter) has **not** yet been measured and must be benchmarked after AWS provisioning.
+
+## Recheck after moving the backend and frontend
+
+The [second local capture](workspace-rerun.json) uses the same harness on the reorganized workspace at `eab8c4d`. It includes a separate invocation of `pnpm test:multi-instance`. All 26,108 expected ball messages arrived with zero missing, duplicate or out-of-order events and zero connection failures. Each row below covers 100 committed deliveries. The separate eight-delivery smoke check is in the JSON.
+
+| Clients | Hubs | Received | Mean ms | P50 | P95 | P99 | Max ms | Peak server MiB | CPU ms |
+| ------- | ---- | -------- | ------- | --- | --- | --- | ------ | --------------- | ------ |
+| 1       | 1    | 100      | 61.90   | 59  | 106 | 120 | 121    | 169.34          | 3707   |
+| 10      | 1    | 1000     | 76.36   | 77  | 121 | 143 | 145    | 174.84          | 5244   |
+| 50      | 1    | 5000     | 66.10   | 65  | 109 | 125 | 127    | 179.09          | 4221   |
+| 100     | 1    | 10000    | 68.94   | 65  | 113 | 122 | 124    | 234.71          | 4451   |
+| 50      | 2    | 5000     | 64.86   | 67  | 105 | 118 | 129    | 396.00          | 6884   |
+| 50      | 2    | 5000     | 71.49   | 68  | 115 | 118 | 120    | 331.96          | 6563   |
+
+The 10-client window crossed a game boundary. The last row is the independent two-process run. The highest latency in this capture was 145 ms at 10 clients. In both 50-client load windows it was at most 129 ms.
+
+The recovery check disconnected after 2602 for 20 seconds. Replay was cut after 2603, resumed on the second hub and reached 2758 in 263 ms including both connections. With Redis offline after 2760, the client still received 2766 before the next scheduled delivery. Restart and catch-up yielded 168 ordered deliveries checked against PostgreSQL. The stalled socket disconnected and pending publication drained to zero. The separate worker process check resumed from 2573 and persisted every sequence from 2568 to 2577.

@@ -1,0 +1,191 @@
+{
+  "ws": [
+    {
+      "clients": 1,
+      "instances": 1,
+      "startExclusive": 2578,
+      "end": 2586,
+      "expected": 8,
+      "actual": 8,
+      "missingByClient": [0],
+      "duplicates": 0,
+      "outOfOrder": 0,
+      "connectionFailures": 0,
+      "meanMs": 65.25,
+      "p50": 60,
+      "p95": 115,
+      "p99": 115,
+      "max": 115,
+      "peakServerMiB": 138.109375,
+      "cpuMs": 715.4520000000001,
+      "elapsedMs": 2188,
+      "games": 1
+    }
+  ],
+  "load": [
+    {
+      "clients": 1,
+      "instances": 1,
+      "startExclusive": 2802,
+      "end": 2902,
+      "expected": 100,
+      "actual": 100,
+      "missingByClient": [0],
+      "duplicates": 0,
+      "outOfOrder": 0,
+      "connectionFailures": 0,
+      "meanMs": 61.9,
+      "p50": 59,
+      "p95": 106,
+      "p99": 120,
+      "max": 121,
+      "peakServerMiB": 169.33984375,
+      "cpuMs": 3706.839,
+      "elapsedMs": 13635,
+      "games": 1
+    },
+    {
+      "clients": 10,
+      "instances": 1,
+      "startExclusive": 2910,
+      "end": 3010,
+      "expected": 1000,
+      "actual": 1000,
+      "missingByClient": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      "duplicates": 0,
+      "outOfOrder": 0,
+      "connectionFailures": 0,
+      "meanMs": 76.364,
+      "p50": 77,
+      "p95": 121,
+      "p99": 143,
+      "max": 145,
+      "peakServerMiB": 174.83984375,
+      "cpuMs": 5244.212,
+      "elapsedMs": 14895,
+      "games": 2
+    },
+    {
+      "clients": 50,
+      "instances": 1,
+      "startExclusive": 3019,
+      "end": 3119,
+      "expected": 5000,
+      "actual": 5000,
+      "missingByClient": [
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0
+      ],
+      "duplicates": 0,
+      "outOfOrder": 0,
+      "connectionFailures": 0,
+      "meanMs": 66.1002,
+      "p50": 65,
+      "p95": 109,
+      "p99": 125,
+      "max": 127,
+      "peakServerMiB": 179.08984375,
+      "cpuMs": 4220.603999999999,
+      "elapsedMs": 13809,
+      "games": 1
+    },
+    {
+      "clients": 100,
+      "instances": 1,
+      "startExclusive": 3128,
+      "end": 3228,
+      "expected": 10000,
+      "actual": 10000,
+      "missingByClient": [
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0
+      ],
+      "duplicates": 0,
+      "outOfOrder": 0,
+      "connectionFailures": 0,
+      "meanMs": 68.935,
+      "p50": 65,
+      "p95": 113,
+      "p99": 122,
+      "max": 124,
+      "peakServerMiB": 234.71484375,
+      "cpuMs": 4451.418,
+      "elapsedMs": 14164,
+      "games": 1
+    },
+    {
+      "clients": 50,
+      "instances": 2,
+      "startExclusive": 3242,
+      "end": 3342,
+      "expected": 5000,
+      "actual": 5000,
+      "missingByClient": [
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0
+      ],
+      "duplicates": 0,
+      "outOfOrder": 0,
+      "connectionFailures": 0,
+      "meanMs": 64.8642,
+      "p50": 67,
+      "p95": 105,
+      "p99": 118,
+      "max": 129,
+      "peakServerMiB": 396,
+      "cpuMs": 6883.658999999999,
+      "elapsedMs": 14178,
+      "games": 1
+    }
+  ],
+  "multi-instance": [
+    {
+      "clients": 50,
+      "instances": 2,
+      "startExclusive": 3358,
+      "end": 3458,
+      "expected": 5000,
+      "actual": 5000,
+      "missingByClient": [
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0
+      ],
+      "duplicates": 0,
+      "outOfOrder": 0,
+      "connectionFailures": 0,
+      "meanMs": 71.49,
+      "p50": 68,
+      "p95": 115,
+      "p99": 118,
+      "max": 120,
+      "peakServerMiB": 331.96484375,
+      "cpuMs": 6563.388000000001,
+      "elapsedMs": 14303,
+      "games": 1
+    }
+  ],
+  "recovery": [
+    {
+      "cursor": 2602,
+      "target": 2758,
+      "recoveryMs": 263,
+      "redisDown": [2760, 2766],
+      "restartCursor": 2766,
+      "ordered": 168,
+      "slowDisconnected": true,
+      "outboxDrained": true
+    }
+  ],
+  "workers": {
+    "seq": [2568, 2569, 2570, 2571, 2572, 2573, 2574, 2575, 2576, 2577],
+    "checkpoint": 2573,
+    "intervals": [2550, 2525, 2523, 2530, 2562, 4173, 2552, 2531, 2534],
+    "staged": 10
+  }
+}

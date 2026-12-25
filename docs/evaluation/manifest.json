@@ -70,9 +70,10 @@
         "docs/testing/ws-results.json",
         "docs/testing/multi-instance-results.json",
         "docs/testing/load-results.json",
-        "docs/testing/load-test-report.md"
+        "docs/testing/load-test-report.md",
+        "docs/testing/workspace-rerun.json"
       ],
-      "limitations": "Benchmarks ran on local loopback (max 119 ms at 50 clients / 1 hub, 111 ms at 50 clients / 2 hubs); deployed AWS latency is not yet measured."
+      "limitations": "Loopback only. The original 50-client maxima were 119 and 111 ms. The second load capture measured 127 and 129 ms on one and two hubs. AWS latency is unmeasured."
     },
     {
       "requirementId": "M3.ordered-replay-and-recovery",

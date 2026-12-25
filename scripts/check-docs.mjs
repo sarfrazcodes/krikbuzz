@@ -1,7 +1,8 @@
+import { runInNewContext } from "node:vm";
 import { parse } from "yaml";
 import { readFileSync, globSync, accessSync } from "node:fs";
 import { resolve, dirname } from "node:path";
-import { argv } from "node:process";
+import { argv, env } from "node:process";
 import { strict as assert } from "node:assert";
 import SwaggerParser from "@apidevtools/swagger-parser";
 import Ajv from "ajv";
@@ -20,6 +21,8 @@ let checked = 0,
   links = 0,
   diagrams = 0,
   manifestFiles = 0;
+const origin = "http://localhost:" + (env.PORT || 4000);
+let latestGame;
 for (const [path, route] of Object.entries(api.paths)) {
   const validators = {};
   for (const [code, r] of Object.entries(route.get.responses)) {
@@ -40,19 +43,50 @@ for (const [path, route] of Object.entries(api.paths)) {
       const res = await globalThis.fetch(url);
       assert.equal(res.status, status, url);
       const valid = validators[status];
-      assert(valid(await res.json()), url + ajv.errorsText(valid.errors));
+      const data = await res.json();
+      assert(valid(data), url + ajv.errorsText(valid.errors));
+      if (path === "/api/history" && status === 200) latestGame = data.games[0];
+      if (path.endsWith("/centre") && status === 200 && data.gameId) {
+        assert.equal(data.recent.at(-1).seq, data.lastSeq);
+        assert.equal(data.recent.length, Math.min(48, data.deliveries));
+        assert(
+          data.recent.every(
+            (f, i) =>
+              f.seq === data.lastSeq - data.recent.length + i + 1 &&
+              f.gameId === data.gameId,
+          ),
+        );
+        assert(!("seed" in data));
+      }
+      if (path.endsWith("/history/{gameId}") && status === 200) {
+        assert.equal(data.id, latestGame.id);
+        assert.deepEqual(data.result, latestGame.result);
+        assert.deepEqual(
+          data.innings.map(({ teamId, runs, wickets, legalBalls }) => ({
+            teamId,
+            runs,
+            wickets,
+            legalBalls,
+          })),
+          latestGame.innings,
+        );
+      }
       checked++;
     }
     if (path.endsWith("/discovery/matches/{id}")) {
-      await check("http://localhost:4000/api/discovery/matches/demo", 400);
+      await check(origin + "/api/discovery/matches/demo", 400);
       continue;
     }
     if (path.endsWith("/history/{gameId}")) {
-      await check("http://localhost:4000/api/history/missing", 404);
+      await check(origin + "/api/history/missing", 404);
+      if (latestGame)
+        await check(
+          origin + "/api/history/" + encodeURIComponent(latestGame.id),
+          200,
+        );
       continue;
     }
-    const endpoint =
-      "http://localhost:4000" + path.replace("{matchId}", "demo");
+    const endpoint = origin + path.replace("{matchId}", "demo");
     await check(endpoint, 200);
     if (path.includes("{matchId}"))
       await check(endpoint.replace("/demo", "/missing"), 404);
@@ -105,6 +139,86 @@ for (const entry of manifest.requirements) {
 }
 for (const infra of ["infra/aws/nginx.conf", "infra/aws/spa.js"])
   accessSync(resolve(infra));
+// Exercise the exact CloudFront viewer-request function with local request data.
+const rewrite = runInNewContext(
+  readFileSync("infra/aws/spa.js", "utf8") + "\nhandler",
+);
+for (const uri of [
+  "/",
+  "/matches/demo",
+  "/history",
+  "/history/g-1",
+  "/matches/external/ext-1",
+  "/history/g-1/",
+]) {
+  assert.equal(rewrite({ request: { uri } }).uri, "/index.html", uri);
+}
+for (const uri of [
+  "/api/unknown",
+  "/api/history",
+  "/ws",
+  "/assets/missing.js",
+  "/preview",
+  "/history/g-1/other",
+]) {
+  assert.equal(rewrite({ request: { uri } }).uri, uri, uri);
+}
+// A saved benchmark must agree with its window, participant count and reported gate.
+const rerun = JSON.parse(
+  readFileSync("docs/testing/workspace-rerun.json", "utf8"),
+);
+for (const run of ["ws", "load", "multi-instance"]) {
+  const original = JSON.parse(
+    readFileSync("docs/testing/" + run + "-results.json", "utf8"),
+  );
+  for (const rows of [original, rerun[run]]) {
+    assert.deepEqual(
+      rows.map((r) => [r.clients, r.instances]),
+      run === "ws"
+        ? [[1, 1]]
+        : run === "load"
+          ? [
+              [1, 1],
+              [10, 1],
+              [50, 1],
+              [100, 1],
+              [50, 2],
+            ]
+          : [[50, 2]],
+    );
+    for (const r of rows) {
+      assert.equal(r.end - r.startExclusive, run === "ws" ? 8 : 100);
+      assert.equal(r.expected, r.clients * (r.end - r.startExclusive));
+      assert.equal(r.actual, r.expected);
+      assert.deepEqual(r.missingByClient, Array(r.clients).fill(0));
+      assert.deepEqual(
+        [r.connectionFailures, r.duplicates, r.outOfOrder],
+        [0, 0, 0],
+      );
+      assert(
+        0 <= r.p50 &&
+          r.p50 <= r.p95 &&
+          r.p95 <= r.p99 &&
+          r.p99 <= r.max &&
+          r.max < 1000,
+      );
+    }
+  }
+}
+for (const [recovery] of [
+  rerun.recovery,
+  JSON.parse(readFileSync("docs/testing/recovery-results.json", "utf8")),
+]) {
+  assert(
+    recovery.target > recovery.cursor &&
+      recovery.ordered > recovery.target - recovery.cursor,
+  );
+  assert(
+    recovery.redisDown[1] > recovery.redisDown[0] &&
+      recovery.restartCursor >= recovery.redisDown[1],
+  );
+  assert(recovery.outboxDrained && recovery.slowDisconnected);
+}
 const compose = parse(readFileSync("docker-compose.yml", "utf8"));
 for (const service of ["postgres", "redis"]) {
   const spec = compose.services[service];

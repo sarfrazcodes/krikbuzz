@@ -12,7 +12,7 @@ The `CricketDataProvider` interface exposes `get(id?: string): Promise<Discovery
 - `GET https://api.cricapi.com/v1/matches?apikey=...&offset=0`
 - `GET https://api.cricapi.com/v1/match_info?apikey=...&offset=0&id=<id>`
 
-Only capabilities supported by these endpoints are implemented. No ball-by-ball commentary is synthesized for external fixtures, and `currentMatches` / `matches` do not guarantee every historical or future calendar date; the frontend filters returned fixtures by `Asia/Kolkata` date (`IST`).
+See the [CricketData API guide](https://cricketdata.org/how-to-use-cricket-data-api.aspx?apikey=YOUR_API_KEY) for the distinction between current matches, fixtures and match information. No ball-by-ball commentary is synthesized for external fixtures, and `currentMatches` / `matches` do not guarantee every historical or future calendar date; the frontend filters returned fixtures by `Asia/Kolkata` date (`IST`).
 
 Upstream fields validated by Zod (`row`): `id` (`^[\w-]{1,100}$`), `name`, `teams`, `venue`, `matchType`, `status`, `dateTimeGMT` (normalized to UTC ISO string by appending `Z` if missing), `teamInfo` (`name`, `shortname`), `series` / `seriesName`, `matchStarted`, `matchEnded`, `matchWinner`, and `score` (`inning`, `r`, `w`, `o`).
 
@@ -54,7 +54,7 @@ Each list refresh fetches `pages = Math.min(2, budget)` endpoints (`currentMatch
 
 `refresh = Math.max(CRICKET_REFRESH_INTERVAL_SECONDS, ceil((86400 * pages) / max(1, floor(budget * 0.8))))`
 
-With the default `budget=100` and `pages=2`: `ceil(172800 / 80) = 2160 s` (36 minutes), consuming at most `40 × 2 = 80` list requests per UTC day and leaving `20` requests for `match_info` lookups. A Redis Lua script enforces the combined budget atomically across instances with a 48-hour expiry (`172800 s`).
+With the default `budget=100` and `pages=2`: `ceil(172800 / 80) = 2160 s` (36 minutes), giving a nominal `40 × 2 = 80` list calls per day of successful continuous refreshes. One page at 1,200 seconds would use 72 calls. The remaining 20 calls are headroom, not a reservation. Failures, retries and details all compete for the same budget. A lost Redis counter resets local accounting, so use persistent Redis and a dedicated provider key. A Redis Lua script enforces the combined budget atomically across instances with a 48-hour expiry (`172800 s`).
 
 ## Secret isolation and security
 

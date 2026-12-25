@@ -20,6 +20,7 @@ The server uses the native `ws` package (`noServer: true`, `maxPayload: 1024`, `
 - `since` is **exclusive**: `since=100` requests deliveries `101, 102, ...`.
 - Only `ball` events advance the delivery cursor `seq`.
 - Lifecycle events (`match_start`, `innings_end`, `match_end`) share the `seq` of the triggering delivery in the outbox (`<seq>:<type>`) and are emitted in commit order alongside that `ball`.
+- Lifecycle frames do not include a wire cursor. Reconnecting after applying a ball skips any remaining lifecycle frames attached to that ball. Reconstruct the innings or result from the ball state or centre snapshot.
 - `seq` increases continuously across game rotations on the `demo` channel and is never reset.
 - Connecting with `since=0` replays from delivery `1` in bounded pages (`WS_PAGE`, default `48`).
 - `replay` is a boolean added on the wire to indicate whether the frame is historical catch-up or lagged backlog (`seq <= boundary || seq < high || Date.now() - createdAt > 1500`). Clients must suppress celebration effects when `replay === true`.
@@ -124,12 +125,13 @@ These types are already validated by the shared Zod union in [packages/shared/sr
 
 ```sh
 node --input-type=module <<'JS'
-import { WebSocket } from "ws";
-const ws = new WebSocket("ws://127.0.0.1:4000/ws?matchId=demo&since=0");
-ws.on("message", (data) => {
-  const msg = JSON.parse(data.toString());
-  if (msg.type === "ball") console.log(msg.seq, msg.delivery, msg.score, msg.replay);
-});
+const { lastSeq } = await (await fetch("http://127.0.0.1:4000/api/matches/demo")).json();
+const since = Math.max(0, lastSeq - 3);
+const ws = new WebSocket(`ws://127.0.0.1:4000/ws?matchId=demo&since=${since}`);
+ws.onmessage = ({ data }) => {
+  const m = JSON.parse(data);
+  if (m.type === "ball") console.log(m.seq, m.delivery, m.score, m.replay ? "replay" : "live");
+};
 setTimeout(() => ws.close(), 6000);
 JS
 ```
