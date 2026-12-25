@@ -43,7 +43,7 @@ flowchart LR
 | Ordered reconnect recovery & live handoff          | VERIFIED (local)     | `backend/src/realtime/hub.ts`, `frontend/src/lib/stream.ts`                                                   | `pnpm test:recovery`, `pnpm test:e2e`                        | [recovery-tests.md](docs/testing/recovery-tests.md), [websocket-recovery.md](docs/architecture/websocket-recovery.md) |
 | Discovery homepage, history & live UI              | VERIFIED (local)     | `frontend/src/pages/Discovery.tsx`, `frontend/src/pages/Match.tsx`, `frontend/src/main.tsx`                   | `pnpm test:e2e`                                              | [design-system.md](docs/design/design-system.md), [live screenshots](docs/design/live/home-1440.png)                  |
 | Cached external cricket API (CricAPI)              | IMPLEMENTED (mocked) | `backend/src/routes/discovery.ts`, `backend/src/routes/discovery.test.ts`                                     | `pnpm test`                                                  | [external-data.md](docs/architecture/external-data.md)                                                                |
-| AWS deployment preparation                         | IMPLEMENTED (config) | `infra/aws/nginx.conf`, `infra/aws/spa.js`, `docs/deployment/aws-architecture.md`                             | `pnpm lint`, `pnpm docs:check`                               | [aws-architecture.md](docs/deployment/aws-architecture.md)                                                            |
+| AWS deployment preparation                         | IMPLEMENTED (config) | `deployment/aws/nginx.conf`, `deployment/aws/spa.js`, `docs/deployment/aws-architecture.md`                   | `pnpm lint`, `pnpm docs:check`                               | [aws-architecture.md](docs/deployment/aws-architecture.md)                                                            |
 | Auth, predictions, chat, AI, bonus features        | NOT STARTED          | Planned schemas in `packages/database/prisma/schema.prisma` and `packages/shared/src/index.ts`                | Future phases                                                | [ROADMAP.md](docs/ROADMAP.md)                                                                                         |
 
 ## Verification evidence
@@ -56,7 +56,7 @@ The [full verification run](docs/testing/verification.json) at `013ec37` deliver
 - `pnpm test`: 12 Vitest files / 36 tests pass against an isolated `*_test` database (never touches the user's running `demo` channel).
 - `pnpm test:load` (local loopback): 50 clients × 1 hub (`5000/5000`, max `119 ms`), 100 clients × 1 hub (`10000/10000`, max `118 ms`), 50 clients × 2 hubs (`5000/5000`, max `111 ms`), `0` missing/duplicate/out-of-order deliveries.
 - `pnpm test:recovery`: 20 s disconnect + mid-replay cut caught up in `204 ms`; Redis outage reconciled final ball from PostgreSQL; backend restart resumed cleanly; slow consumer closed; outbox drained.
-- `pnpm docs:check`: validates OpenAPI 3.1 examples, `manifest.json` file paths, Mermaid diagrams, relative links, Compose/CI YAML, and `infra/aws/` files.
+- `pnpm docs:check`: validates OpenAPI 3.1 examples, `manifest.json` file paths, Mermaid diagrams, relative links, Compose/CI YAML, and `deployment/aws/` files.
 
 A [second local run](docs/testing/workspace-rerun.json) after the directory change delivered 5,000 of 5,000 messages in both 50-client load windows. Maximum times were 127 ms on one hub and 129 ms across two. [Compare both runs and recovery timings](docs/testing/load-test-report.md).
 

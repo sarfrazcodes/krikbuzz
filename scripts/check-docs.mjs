@@ -137,11 +137,11 @@ for (const entry of manifest.requirements) {
     }
   }
 }
-for (const infra of ["infra/aws/nginx.conf", "infra/aws/spa.js"])
+for (const infra of ["deployment/aws/nginx.conf", "deployment/aws/spa.js"])
   accessSync(resolve(infra));
 // Exercise the exact CloudFront viewer-request function with local request data.
 const rewrite = runInNewContext(
-  readFileSync("infra/aws/spa.js", "utf8") + "\nhandler",
+  readFileSync("deployment/aws/spa.js", "utf8") + "\nhandler",
 );
 for (const uri of [
   "/",

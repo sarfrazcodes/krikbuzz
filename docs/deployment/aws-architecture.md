@@ -28,7 +28,7 @@ flowchart LR
 | `/api/*`     | EC2 VPC Origin -> Nginx -> `127.0.0.1:4000`                           | Caching disabled, all query/headers forwarded         |
 | `/ws`        | EC2 VPC Origin -> Nginx -> `127.0.0.1:4000` (with `matchId`, `since`) | Caching disabled, WebSocket handshake and all queries |
 
-SPA deep-link rewriting uses [infra/aws/spa.js](../../infra/aws/spa.js) (CloudFront Functions runtime 2.0, viewer-request on the **default S3 behavior only**). It rewrites only `/`, `/matches/demo`, `/matches/external/:id`, `/history`, and `/history/:gameId` to `/index.html`, ensuring API errors and missing assets never turn into HTML.
+SPA deep-link rewriting uses [deployment/aws/spa.js](../../deployment/aws/spa.js) (CloudFront Functions runtime 2.0, viewer-request on the **default S3 behavior only**). It rewrites only `/`, `/matches/demo`, `/matches/external/:id`, `/history`, and `/history/:gameId` to `/index.html`, ensuring API errors and missing assets never turn into HTML.
 
 ## CloudFront configuration checks
 
@@ -42,7 +42,7 @@ SPA deep-link rewriting uses [infra/aws/spa.js](../../infra/aws/spa.js) (CloudFr
 - Do **not** assume a public EC2 DNS hostname provides a valid TLS certificate.
 - Place EC2 in a private subnet behind a **CloudFront VPC Origin** (or restrict ingress strictly to the CloudFront managed prefix list / VPC origin service security group). Only port `80` from the CloudFront VPC origin security group should reach Nginx; block all direct public internet access to ports `80`, `4000`, `5432`, and `6379`.
 - The proposed initial private HTTP hop is unencrypted. It is scoped to public read-only data. Before sending credentials or tokens, require HTTPS to the origin with a trusted certificate matching the origin name and validate the [CloudFront TLS requirements](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/using-https-cloudfront-to-custom-origin.html).
-- Nginx configuration in [infra/aws/nginx.conf](../../infra/aws/nginx.conf) handles `Upgrade` / `Connection` mapping, disables buffering and caching, sets `Cache-Control: no-store`, sets `proxy_read_timeout 180s` and `proxy_send_timeout 180s` on `= /ws` (well above the `15 s` heartbeat), forwards `X-Forwarded-Proto: https` and `X-Forwarded-For`, and returns `404` for `/`.
+- Nginx configuration in [deployment/aws/nginx.conf](../../deployment/aws/nginx.conf) handles `Upgrade` / `Connection` mapping, disables buffering and caching, sets `Cache-Control: no-store`, sets `proxy_read_timeout 180s` and `proxy_send_timeout 180s` on `= /ws` (well above the `15 s` heartbeat), forwards `X-Forwarded-Proto: https` and `X-Forwarded-For`, and returns `404` for `/`.
 
 ## Frontend origin configuration
 

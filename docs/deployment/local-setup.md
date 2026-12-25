@@ -55,6 +55,12 @@ CRICKET_DAILY_REQUEST_BUDGET=100
 
 Restart the API after editing `.env`. Never put the key in `VITE_*` variables or commit `.env`.
 
+## Starting again
+
+With PostgreSQL and Redis already running, use `pnpm dev` from the repository root. From `frontend/` or `backend/`, use `pnpm --dir .. dev`. The root launcher checks for Krikbuzz on the configured API port and Vite on 5173. It reuses matching processes and starts only the missing services. When both are ready it prints the URL and exits successfully. A separate service on the same port is left running.
+
+The root `docker-compose.yml` links to [the Docker configuration](../../deployment/docker/docker-compose.yml). Keep running Compose from the root to use the same project name and volumes.
+
 ## Shutdown
 
 - Stop `pnpm dev` with `Ctrl+C` (API drains active tick, closes sockets with `1001`, disconnects PostgreSQL and Redis).

@@ -18,10 +18,14 @@ Start with [EVALUATION.md](EVALUATION.md) for a concise evaluation navigation in
 | Redis Pub/Sub multi-instance fan-out with PG reconciliation                                     | Implemented & verified locally                |
 | Today's Matches homepage (`/`), live centre (`/matches/demo`), history (`/history`)             | Implemented & verified locally                |
 | Cached CricAPI provider proxy & `/matches/external/:id`                                         | Implemented (mock-verified; live key pending) |
-| AWS configs (`infra/aws/nginx.conf`, `infra/aws/spa.js`)                                        | Prepared (not provisioned or deployed)        |
+| AWS configs (`deployment/aws/nginx.conf`, `deployment/aws/spa.js`)                              | Prepared (not provisioned or deployed)        |
 | Auth, admin control, predictions settlement, chat moderation, AI commentary/Q&A, PWA/push/voice | Planned (Phases 4–8)                          |
 
 Development-only manual fixture controls remain isolated at `/preview` during `pnpm dev`. Production visitors never see fixture editing controls.
+
+## Daily startup
+
+From the repository root with PostgreSQL and Redis running, use `pnpm dev` and open [Krikbuzz Live](http://localhost:5173/). The launcher reuses a running Krikbuzz frontend or API and starts missing services. If both are running, it prints the address and returns. A different application occupying a required port is left alone. Run `pnpm infra:up` first only when using Docker for the database services.
 
 ## Folder structure
 
@@ -46,8 +50,9 @@ packages/                  Shared internal packages used by frontend and backend
   database/                Prisma schema, SQL migrations, seed & isolated test runner
   shared/                  Shared TypeScript wire types & Zod validation schemas
 tests/e2e/                 Playwright end-to-end browser tests
-infra/aws/                 Nginx WebSocket proxy & CloudFront SPA rewrite (not deployed)
-scripts/                   Documentation, OpenAPI, Mermaid & manifest checks
+deployment/docker/         PostgreSQL and Redis Compose file (linked from the root)
+deployment/aws/            Nginx WebSocket proxy & CloudFront SPA rewrite (not deployed)
+scripts/                   Development launcher, documentation, OpenAPI, Mermaid & manifest checks
 docs/                      Architecture, API, testing, deployment & evaluation docs
 ```
 

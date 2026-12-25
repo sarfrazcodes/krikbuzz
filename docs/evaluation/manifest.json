@@ -150,8 +150,8 @@
       "description": "Same-origin AWS deployment design (S3 + CloudFront OAC + VPC Origin + Nginx + EC2 + RDS + Redis + CloudWatch) and production routing configs",
       "status": "IMPLEMENTED",
       "implementationFiles": [
-        "infra/aws/nginx.conf",
-        "infra/aws/spa.js",
+        "deployment/aws/nginx.conf",
+        "deployment/aws/spa.js",
         "frontend/src/lib/stream.ts"
       ],
       "testFiles": ["scripts/check-docs.mjs"],

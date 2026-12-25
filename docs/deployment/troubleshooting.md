@@ -11,10 +11,10 @@ Run `pnpm run doctor` first to verify Node 24, Chromium, `.env` validity, Redis 
 | `WS` closed with `1013`                               | Client fell behind `WS_BUFFER_BYTES` (default `262144` bytes)         | Reconnect using last applied `seq`, or refresh `/api/matches/demo/centre`                              |
 | `WS` closed with `1011`                               | Replay continuity check or outbox read failed                         | Fetch `/api/matches/demo/centre` and reconnect from snapshot `lastSeq`                                 |
 | `Schedule unavailable` on `/`                         | `CRICKET_API_KEY` empty (disabled), quota exhausted, or provider down | Expected without a key; simulator stays live. With a key, wait for cooldown or check logs              |
-| Nginx drops WebSockets or returns `404` on `/ws`      | Missing `Upgrade`/`Connection` headers or wrong `location` block      | Use [infra/aws/nginx.conf](../../infra/aws/nginx.conf) with `proxy_http_version 1.1`                   |
-| Deep links (`/history/:id`) return `404` on S3        | Missing SPA rewrite on CloudFront                                     | Attach [infra/aws/spa.js](../../infra/aws/spa.js) to default S3 behavior only                          |
+| Nginx drops WebSockets or returns `404` on `/ws`      | Missing `Upgrade`/`Connection` headers or wrong `location` block      | Use [deployment/aws/nginx.conf](../../deployment/aws/nginx.conf) with `proxy_http_version 1.1`         |
+| Deep links (`/history/:id`) return `404` on S3        | Missing SPA rewrite on CloudFront                                     | Attach [deployment/aws/spa.js](../../deployment/aws/spa.js) to default S3 behavior only                |
 | `pnpm test` refuses database                          | `DATABASE_URL` / `TEST_DATABASE_URL` does not end in `_test`          | Let runner create `krikbuzz_test` locally or supply a dedicated `*_test` database                      |
 | Playwright browser missing                            | Chromium not installed                                                | Run `pnpm exec playwright install chromium`                                                            |
-| Port `4000` or `5173` already in use                  | Previous dev server still running                                     | Stop the existing process before starting another dev server                                           |
+| Port `4000` or `5173` already in use                  | Previous dev server still running                                     | Use root `pnpm dev` to reuse Krikbuzz. For other apps check `ss -lntp` before stopping anything.       |
 
 See [local setup](local-setup.md) and [AWS architecture](aws-architecture.md).

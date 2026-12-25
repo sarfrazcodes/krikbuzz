@@ -8,7 +8,7 @@ export default [
   js.configs.recommended,
   ...ts.configs.recommended,
   {
-    files: ["infra/aws/spa.js"],
+    files: ["deployment/aws/spa.js"],
     rules: {
       "@typescript-eslint/no-unused-vars": [
         "error",

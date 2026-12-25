@@ -8,7 +8,7 @@
 - [x] Match discovery homepage (`/`), cached CricAPI adapter (mock-verified), external match page and simulation history (`/history`, `/history/:gameId`)
 - [x] Local 50-client / 100-client / dual-hub load tests and recovery tests 1–10 ([load report](../testing/load-test-report.md), [recovery report](../testing/recovery-tests.md))
 - [x] Playwright responsive checks across 7 widths with updated [live screenshots](../design/live/home-1440.png)
-- [x] AWS architecture configs ([nginx.conf](../../infra/aws/nginx.conf), [spa.js](../../infra/aws/spa.js)) and [deployment guide](../deployment/aws-architecture.md) prepared
+- [x] AWS architecture configs ([nginx.conf](../../deployment/aws/nginx.conf), [spa.js](../../deployment/aws/spa.js)) and [deployment guide](../deployment/aws-architecture.md) prepared
 - [ ] Live `CRICKET_API_KEY` verification against CricketData.org
 - [ ] Docker Compose runtime and hosted GitHub Actions CI run
 - [ ] Auth, admin authorization, prediction locking, settlement, chat, moderation and grounded AI (Phases 4–7)

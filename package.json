@@ -12,7 +12,7 @@
     "db:generate": "prisma generate --schema packages/database/prisma/schema.prisma",
     "db:migrate": "prisma migrate deploy --schema packages/database/prisma/schema.prisma",
     "db:seed": "tsx --env-file=.env packages/database/src/seed.ts",
-    "dev": "pnpm --parallel --filter @kb/web --filter @kb/api run dev",
+    "dev": "node --env-file=.env scripts/dev.mjs",
     "build": "pnpm typecheck && pnpm -r build",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
