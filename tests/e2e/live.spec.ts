@@ -93,18 +93,29 @@ test("historical card remains stable on refresh during a different game", async 
     return;
   }
   const game = data.games[0];
-  const current = async () => (await request.get("/api/matches/demo")).json();
-  await expect.poll(async () => (await current()).gameId).not.toBe(game.id);
+  // Observe the real stream on another page throughout the archive navigation.
+  // A finished game may still be the latest checkpoint until the next tick.
+  const live = await page.context().newPage();
+  await live.goto("/matches/demo");
+  const board = live.locator(".scoreboard[data-seq]");
+  await expect(live.getByRole("status")).toHaveText("Live", { timeout: 12000 });
+  await expect(board).toHaveAttribute("data-game", /.+/);
+  await expect(board).not.toHaveAttribute("data-game", game.id, {
+    timeout: 8000,
+  });
   await page.goto("/");
   await page.getByRole("link", { name: "History", exact: true }).click();
   await page.locator('a[href="/history/' + game.id + '"]').click();
   const table = page.getByRole("table", { name: "Batting" });
   await expect(table).toBeVisible();
   const before = await table.innerText();
-  const seq = (await current()).lastSeq;
+  const seq = Number(await board.getAttribute("data-seq"));
   await expect
-    .poll(async () => (await current()).lastSeq, { timeout: 8000 })
+    .poll(async () => Number(await board.getAttribute("data-seq")), {
+      timeout: 10000,
+    })
     .toBeGreaterThan(seq);
+  await expect(board).not.toHaveAttribute("data-game", game.id);
   await page.reload();
   await expect(table).toBeVisible();
   expect(await table.innerText()).toEqual(before);

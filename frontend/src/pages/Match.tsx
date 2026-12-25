@@ -45,6 +45,7 @@ export function Board({ featured = false }: { featured?: boolean }) {
       transition={{ duration: 0.24 }}
       className={"scoreboard panel " + (featured ? "featured" : "")}
       aria-label="Simulation scoreboard"
+      data-game={c?.gameId}
       data-seq={c?.lastSeq}
     >
       <div className="ground">
