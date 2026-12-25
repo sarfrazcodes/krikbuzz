@@ -58,9 +58,14 @@ export function publication(
   channel: string,
   log: Logger,
   notify: (seq: number) => void,
+  onReady?: () => void,
 ) {
   const sub = redis.duplicate();
   sub.on("error", () => log.warn("Subscriber unavailable"));
+  sub.on("ready", () => {
+    log.info({ channel }, "Subscriber ready");
+    onReady?.();
+  });
   let running = true;
   void sub
     .connect()
@@ -85,7 +90,10 @@ export function publication(
           if (count < 0) throw Error("Publish failed");
           if (count === 64) delay = 5;
         } catch {
-          log.warn("Outbox publish failed, retrying");
+          const pending = await db.outboxEvent
+            .count({ where: { matchId: "demo", publishedAt: null } })
+            .catch(() => null);
+          log.warn({ pending }, "Outbox publish failed, retrying");
           delay = 500;
         }
       await sleep(delay);

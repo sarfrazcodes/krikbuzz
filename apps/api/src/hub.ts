@@ -122,11 +122,19 @@ export function attachHub(server: Server, limits: Limits, log: Logger) {
       })
     ).lastSeq;
   let checking = false;
+  let recheck = false;
   async function reconcile() {
-    if (checking || !peers.size) return;
+    if (!peers.size || closing) return;
+    if (checking) {
+      recheck = true;
+      return;
+    }
     checking = true;
     try {
-      notify(await watermark());
+      do {
+        recheck = false;
+        notify(await watermark());
+      } while (recheck && peers.size && !closing);
     } catch {
       log.warn("Cursor reconciliation failed");
     } finally {
@@ -188,6 +196,9 @@ export function attachHub(server: Server, limits: Limits, log: Logger) {
   return {
     notify(seq: number) {
       if (seq > high) void reconcile();
+    },
+    reconcile() {
+      void reconcile();
     },
     close() {
       closing = true;

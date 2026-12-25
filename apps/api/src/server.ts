@@ -27,6 +27,7 @@ const stopPublishing = publication(
   "krikbuzz:" + new URL(config.data.DATABASE_URL).pathname + ":demo",
   logger,
   hub.notify,
+  hub.reconcile,
 );
 let stopScheduler: (() => Promise<void>) | undefined;
 let stopping = false;
